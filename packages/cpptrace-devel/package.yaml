@@ -22,6 +22,7 @@ dependencies:
       alma10-kitten: [cmake, gcc-c++, libunwind-devel]
       ubuntu: [cmake, g++, libunwind-dev]
       debian: [cmake, g++, libunwind-dev]
+      trixie: [cmake, g++, libunwind-dev]
       opensuse-tumbleweed: [cmake, gcc-c++, libunwind-devel]
       arch: [cmake, gcc, libunwind]
   # Arch only. cpptrace links libunwind.so.8 (-DCPPTRACE_UNWIND_WITH_LIBUNWIND=ON
@@ -67,9 +68,11 @@ verify:
       install_name: libcpptrace-dev
     debian:
       install_name: libcpptrace-dev
+    trixie:
+      install_name: libcpptrace-dev
   # The ldconfig assertion is the el10 gate job's long-standing third check:
   # headers existing proves nothing about the shared library actually being
   # installed and registered. Recorded here so the recipe carries the gate's
   # full contract instead of a weaker one a switchover would silently adopt.
   smoke: "test -f /usr/include/cpptrace/cpptrace.hpp && test -f /usr/include/ctrace/ctrace.h && ldconfig -p | grep -F libcpptrace.so.1"
-targets: [el10, ubuntu, debian, opensuse-tumbleweed, arch, alma10, alma10-kitten]
+targets: [el10, ubuntu, debian, trixie, opensuse-tumbleweed, arch, alma10, alma10-kitten]

@@ -20,4 +20,4 @@ files:
   common: [usr/bin/dgop]
 verify:
   smoke: dgop --help
-targets: [el10, ubuntu, debian, opensuse-tumbleweed, arch, alma10, alma10-kitten]
+targets: [el10, ubuntu, debian, trixie, opensuse-tumbleweed, arch, alma10, alma10-kitten]

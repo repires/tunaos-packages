@@ -20,4 +20,4 @@ files:
   common: [usr/bin/dsearch]
 verify:
   smoke: dsearch --help
-targets: [el10, ubuntu, debian, opensuse-tumbleweed, arch, alma10, alma10-kitten]
+targets: [el10, ubuntu, debian, trixie, opensuse-tumbleweed, arch, alma10, alma10-kitten]
