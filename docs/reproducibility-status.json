@@ -1,25 +1,25 @@
 {
   "by_coordinate": {
-    "tideforge/pkg.tar.zst/x86_64": {
-      "divergent": 0,
-      "rate": 100.0,
-      "reproducible": 1,
+    "tideforge/gpkg/amd64": {
+      "divergent": 1,
+      "rate": 0.0,
+      "reproducible": 0,
       "sampled": 1
     }
   },
   "by_engine": {
     "tideforge": {
-      "divergent": 0,
-      "rate": 100.0,
-      "reproducible": 1,
+      "divergent": 1,
+      "rate": 0.0,
+      "reproducible": 0,
       "sampled": 1
     }
   },
   "by_format": {
-    "pkg.tar.zst": {
-      "divergent": 0,
-      "rate": 100.0,
-      "reproducible": 1,
+    "gpkg": {
+      "divergent": 1,
+      "rate": 0.0,
+      "reproducible": 0,
       "sampled": 1
     }
   },
@@ -53,53 +53,69 @@
         "reproducible": 0,
         "sampled": 1
       }
+    },
+    {
+      "measured_at": "2026-11-30T20:28:24+00:00",
+      "summary": {
+        "divergent": 0,
+        "quarantined": 1,
+        "reproducibility_rate": 100.0,
+        "reproducible": 1,
+        "sampled": 1
+      }
     }
   ],
-  "measured_at": "2026-11-30T20:28:24+00:00",
+  "measured_at": "2026-12-12T23:21:30+00:00",
   "quarantined": [
     {
       "architecture": "amd64",
       "divergent_artifacts": [
         {
-          "actual_digest": "sha256:7317c8c391b866d3c1011de223c0e9b8d6a2ae256fcb84e01255179dc20838a4",
-          "actual_size": 19548160,
-          "expected_digest": "sha256:f828551416b3ca0c7a7a03e8c9514c4f227c5c983540f5a16214d603227b9603",
-          "expected_size": 19548160,
-          "name": "tuna-desktop-1.0.0_beta3-1.gpkg.tar"
+          "actual_digest": "sha256:fa4c739df3d1e24ee91de06a27fe6f455ab9a194d1c51b21a381f8a5cb38a89a",
+          "actual_size": 21596160,
+          "expected_digest": "sha256:95b0f281eca5d5da1816e6752bcd09f5d49dd565a70b2d58dcf0d4f1566614cd",
+          "expected_size": 21596160,
+          "name": "tuna-desktop-1.0.0_beta4-1.gpkg.tar"
         }
       ],
       "engine": "tideforge",
       "format": "gpkg",
       "package": "tuna-desktop",
-      "quarantined_at": "2026-11-20T16:42:23+00:00",
-      "reason": "Artifact digest divergence between independent builds: [{'actual_digest': 'sha256:7317c8c391b866d3c1011de223c0e9b8d6a2ae256fcb84e01255179dc20838a4', 'actual_size': 19548160, 'expected_digest': 'sha256:f828551416b3ca0c7a7a03e8c9514c4f227c5c983540f5a16214d603227b9603', 'expected_size': 19548160, 'name': 'tuna-desktop-1.0.0_beta3-1.gpkg.tar'}]",
+      "quarantined_at": "2026-12-12T23:21:30+00:00",
+      "reason": "Artifact digest divergence between independent builds: [{'actual_digest': 'sha256:fa4c739df3d1e24ee91de06a27fe6f455ab9a194d1c51b21a381f8a5cb38a89a', 'actual_size': 21596160, 'expected_digest': 'sha256:95b0f281eca5d5da1816e6752bcd09f5d49dd565a70b2d58dcf0d4f1566614cd', 'expected_size': 21596160, 'name': 'tuna-desktop-1.0.0_beta4-1.gpkg.tar'}]",
       "target": "gentoo"
     }
   ],
   "results": [
     {
-      "action_key": "sha256:77fce9ad197d7ef1bc9110b8908189db9b4b1cab632c42abae2f128dbbe9e838",
-      "architecture": "x86_64",
-      "cell_id": "tideforge-wayland-protocols-arch-x86_64",
+      "action_key": "sha256:d72d98498a69cb4fbc316638882c949f0c488e3f38256ac057cbbd8e5ca9a3df",
+      "architecture": "amd64",
+      "cell_id": "tideforge-tuna-desktop-gentoo-amd64",
       "engine": "tideforge",
       "extra": [],
-      "format": "pkg.tar.zst",
-      "matching": [
-        "wayland-protocols-1.49-1-x86_64.pkg.tar.zst"
+      "format": "gpkg",
+      "matching": [],
+      "mismatches": [
+        {
+          "actual_digest": "sha256:fa4c739df3d1e24ee91de06a27fe6f455ab9a194d1c51b21a381f8a5cb38a89a",
+          "actual_size": 21596160,
+          "expected_digest": "sha256:95b0f281eca5d5da1816e6752bcd09f5d49dd565a70b2d58dcf0d4f1566614cd",
+          "expected_size": 21596160,
+          "name": "tuna-desktop-1.0.0_beta4-1.gpkg.tar"
+        }
       ],
-      "mismatches": [],
       "missing": [],
-      "package": "wayland-protocols",
-      "reproducible": true,
-      "target": "arch"
+      "package": "tuna-desktop",
+      "reproducible": false,
+      "target": "gentoo"
     }
   ],
   "schema": 1,
   "summary": {
-    "divergent": 0,
+    "divergent": 1,
     "quarantined": 1,
-    "reproducibility_rate": 100.0,
-    "reproducible": 1,
+    "reproducibility_rate": 0.0,
+    "reproducible": 0,
     "sampled": 1
   }
 }

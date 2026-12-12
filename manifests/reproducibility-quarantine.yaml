@@ -5,14 +5,14 @@ quarantined_packages:
     architecture: amd64
     engine: tideforge
     format: gpkg
-    quarantined_at: '2026-11-20T16:42:23+00:00'
+    quarantined_at: '2026-12-12T23:21:30+00:00'
     reason: 'Artifact digest divergence between independent builds: [{''actual_digest'':
-      ''sha256:7317c8c391b866d3c1011de223c0e9b8d6a2ae256fcb84e01255179dc20838a4'',
-      ''actual_size'': 19548160, ''expected_digest'': ''sha256:f828551416b3ca0c7a7a03e8c9514c4f227c5c983540f5a16214d603227b9603'',
-      ''expected_size'': 19548160, ''name'': ''tuna-desktop-1.0.0_beta3-1.gpkg.tar''}]'
+      ''sha256:fa4c739df3d1e24ee91de06a27fe6f455ab9a194d1c51b21a381f8a5cb38a89a'',
+      ''actual_size'': 21596160, ''expected_digest'': ''sha256:95b0f281eca5d5da1816e6752bcd09f5d49dd565a70b2d58dcf0d4f1566614cd'',
+      ''expected_size'': 21596160, ''name'': ''tuna-desktop-1.0.0_beta4-1.gpkg.tar''}]'
     divergent_artifacts:
-      - actual_digest: sha256:7317c8c391b866d3c1011de223c0e9b8d6a2ae256fcb84e01255179dc20838a4
-        actual_size: 19548160
-        expected_digest: sha256:f828551416b3ca0c7a7a03e8c9514c4f227c5c983540f5a16214d603227b9603
-        expected_size: 19548160
-        name: tuna-desktop-1.0.0_beta3-1.gpkg.tar
+      - actual_digest: sha256:fa4c739df3d1e24ee91de06a27fe6f455ab9a194d1c51b21a381f8a5cb38a89a
+        actual_size: 21596160
+        expected_digest: sha256:95b0f281eca5d5da1816e6752bcd09f5d49dd565a70b2d58dcf0d4f1566614cd
+        expected_size: 21596160
+        name: tuna-desktop-1.0.0_beta4-1.gpkg.tar
