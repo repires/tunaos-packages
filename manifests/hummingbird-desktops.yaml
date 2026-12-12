@@ -161,8 +161,8 @@ desktops:
     # sources stay as the fallback if utah drops them
     # (docs/HUMMINGBIRD-TARGET.md section 12).
     sources: [{local: src/hummingbird/tuna-desktop}, {fedora_distgit: rpm-ostree}, {fedora_distgit: libcanberra}]
-    required_packages: [tuna-desktop, rpm-ostree, libcanberra]
-    install_packages: [tuna-desktop, rpm-ostree, libcanberra, dbus-tools, orca, gdm, xorg-x11-server-Xwayland, ibus, gnome-shell, gnome-settings-daemon, gnome-control-center, gnome-keyring, evolution-data-server, xdg-desktop-portal-gnome, xdg-desktop-portal-gtk, xdg-user-dirs, gvfs, nautilus, ptyxis, NetworkManager, libsecret, pipewire, wireplumber, pipewire-gstreamer, gstreamer1-plugins-good, tuned-ppd, upower, flatpak, plymouth, adwaita-icon-theme, google-noto-sans-fonts, google-noto-color-emoji-fonts, dejavu-sans-fonts]
+    required_packages: [tuna-desktop, rpm-ostree, libcanberra, libcanberra-gtk3]
+    install_packages: [tuna-desktop, rpm-ostree, libcanberra, libcanberra-gtk3, dbus-tools, orca, gdm, xorg-x11-server-Xwayland, ibus, gnome-shell, gnome-settings-daemon, gnome-control-center, gnome-keyring, evolution-data-server, xdg-desktop-portal-gnome, xdg-desktop-portal-gtk, xdg-user-dirs, gvfs, nautilus, ptyxis, NetworkManager, libsecret, pipewire, wireplumber, pipewire-gstreamer, gstreamer1-plugins-good, tuned-ppd, upower, flatpak, plymouth, adwaita-icon-theme, google-noto-sans-fonts, google-noto-color-emoji-fonts, dejavu-sans-fonts]
   # Bluefin's own package contract, layered on top of any desktop by
   # hanthor/utah's "Bluefin on Hummingbird" build (`dnf install` of
   # packages/bluefin.toml's [fedora] + [multimedia_overrides] + [fedora_v43]

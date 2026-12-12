@@ -73,6 +73,7 @@ Requires:       gdk-pixbuf2
 Requires:       librsvg2
 Requires:       fontconfig
 Requires:       libcanberra
+Requires:       libcanberra-gtk3
 Requires:       sound-theme-freedesktop
 Requires:       gtk4 >= 4.14
 Requires:       gtk4-layer-shell >= 1.1
