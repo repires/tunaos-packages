@@ -54,5 +54,6 @@ status=$?
 ((status == 0)) && exit 0
 if host=$(upstream_host); then
     label "$host" "failed again after one re-run; gate stays red (infra, not a build failure)"
+    printf 'TUNAOS_UPSTREAM_UNAVAILABLE cell=%s host=%s\n' "$CELL_ID" "$host"
 fi
 exit "$status"

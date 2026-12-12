@@ -48,8 +48,17 @@ def test_persistent_fetch_failure_stays_red_and_is_labelled_infra(tmp_path):
     result, runs, summary = run(tmp_path, FETCH)
     assert result.returncode == 1 and runs == 2
     assert "upstream unavailable (infra): `mirror.fcix.net`" in summary
+    assert "TUNAOS_UPSTREAM_UNAVAILABLE cell=c host=mirror.fcix.net" in result.stdout
 
 
 def test_a_build_failure_is_not_retried(tmp_path):
     result, runs, _ = run(tmp_path, "gcc: error: boom\nCurl error (6) earlier")
     assert result.returncode == 1 and runs == 1
+    assert "TUNAOS_UPSTREAM_UNAVAILABLE" not in result.stdout
+
+
+def test_upstream_retry_followed_by_build_failure_does_not_label_infra(tmp_path):
+    result, runs, summary = run(tmp_path, FETCH, second_ok=False, second_log="gcc: error: boom")
+    assert result.returncode == 1 and runs == 2
+    assert "TUNAOS_UPSTREAM_UNAVAILABLE" not in result.stdout
+    assert "failed again after one re-run" not in summary

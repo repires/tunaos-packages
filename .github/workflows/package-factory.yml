@@ -439,6 +439,24 @@ jobs:
             --count-0 "$COUNT_0" --result-0 "$SHARD_0" --matrix-0 "$MATRIX_0" \
             --count-1 "$COUNT_1" --result-1 "$SHARD_1" --matrix-1 "$MATRIX_1" \
             --count-2 "$COUNT_2" --result-2 "$SHARD_2" --matrix-2 "$MATRIX_2"
+      - name: Summarize gate results
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLAN: ${{ needs.plan.result }}
+          COUNT: ${{ needs.plan.outputs.count || '0' }}
+          COUNT_0: ${{ needs.plan.outputs.count_0 || '0' }}
+          COUNT_1: ${{ needs.plan.outputs.count_1 || '0' }}
+          COUNT_2: ${{ needs.plan.outputs.count_2 || '0' }}
+          SHARD_0: ${{ needs.build-0.result }}
+          SHARD_1: ${{ needs.build-1.result }}
+          SHARD_2: ${{ needs.build-2.result }}
+          MATRIX_0: ${{ needs.plan.outputs.matrix_0 }}
+          MATRIX_1: ${{ needs.plan.outputs.matrix_1 }}
+          MATRIX_2: ${{ needs.plan.outputs.matrix_2 }}
+          BATCH_COUNT: ${{ needs.plan.outputs.batch_count || '1' }}
+          BATCH_INDEX: ${{ needs.plan.outputs.batch_index || '0' }}
+        run: python3 scripts/gate-summary.py
       - name: Retain batch result
         if: always() && needs.plan.result == 'success' && needs.plan.outputs.count != '0'
         env:
