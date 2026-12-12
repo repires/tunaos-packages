@@ -18,6 +18,6 @@ fi
 # A failure here must not abort the kernel transaction: the previous
 # stage 2 stays in place and still boots.
 if ! /usr/sbin/update-m1n1; then
-    echo "60-update-m1n1: update-m1n1 failed; the previous m1n1 payload is unchanged" >&2
+    echo "15-update-m1n1: update-m1n1 failed; the previous m1n1 payload is unchanged" >&2
 fi
 exit 0

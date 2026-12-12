@@ -12685,7 +12685,7 @@ packages:
         native: src/asahi/update-m1n1-hook
     upstream:
       version: '1'
-      source: 60-update-m1n1.install
+      source: 15-update-m1n1.install
       spec: src/asahi/update-m1n1-hook/update-m1n1-hook.spec
     targets:
       - el10
@@ -12700,7 +12700,7 @@ packages:
         native: src/asahi/update-m1n1-hook
     upstream:
       version: '1'
-      source: 60-update-m1n1.install
+      source: 15-update-m1n1.install
       spec: src/asahi/update-m1n1-hook/update-m1n1-hook.spec
     targets:
       - el10

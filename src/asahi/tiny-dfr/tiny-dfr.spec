@@ -6,7 +6,7 @@
 
 Name:           tiny-dfr
 Version:        0.3.7
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        Apple Silicon and T2 Touch Bar function-row daemon
 
 License:        MIT AND Apache-2.0
@@ -24,7 +24,9 @@ BuildRequires:  pkgconfig(cairo)
 BuildRequires:  pkgconfig(libinput)
 BuildRequires:  pkgconfig(freetype2)
 BuildRequires:  pkgconfig(fontconfig)
-BuildRequires:  pkgconfig(librsvg-2.0) >= 2.59
+# EL10 AppStream ships librsvg2-devel 2.57.1; tiny-dfr 0.3.7 uses
+# librsvg-rebind-sys 0.1.0 without the v2_58 feature, which only needs >= 2.50.
+BuildRequires:  pkgconfig(librsvg-2.0) >= 2.50
 BuildRequires:  pkgconfig(libudev)
 BuildRequires:  pkgconfig(libdrm)
 BuildRequires:  systemd-rpm-macros
@@ -71,5 +73,8 @@ cp -a etc/udev/rules.d/. %{buildroot}%{_udevrulesdir}/
 %{_udevrulesdir}/99-touchbar-tiny-dfr.rules
 
 %changelog
+* Sat Dec 12 2026 TunaOS packagers <packagers@tunaos.org> - 0.3.7-2
+- Lower librsvg-2.0 BuildRequires floor to 2.50 for EL10 (AppStream ships 2.57.1)
+
 * Fri Dec 04 2026 TunaOS packagers <packagers@tunaos.org> - 0.3.7-1
 - Initial EL10 aarch64 build for Asahi images (tunaos-packages#1117)

@@ -5,11 +5,11 @@
 # /usr/lib/kernel/install.d in packages-asahi.
 Name:           update-m1n1-hook
 Version:        1
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        kernel-install plugin that runs update-m1n1 on Asahi systems
 License:        MIT
 URL:            https://github.com/tuna-os/tunaos-packages
-Source0:        60-update-m1n1.install
+Source0:        15-update-m1n1.install
 BuildArch:      noarch
 # Weak on purpose: the plugin no-ops when /usr/sbin/update-m1n1 is absent, and
 # the clean-install verify runs on a stock CentOS image that cannot see the
@@ -27,12 +27,15 @@ trees. Does nothing off Apple Silicon.
 cp -p %{SOURCE0} .
 
 %install
-install -Dm0755 60-update-m1n1.install \
-    %{buildroot}%{_prefix}/lib/kernel/install.d/60-update-m1n1.install
+install -Dm0755 15-update-m1n1.install \
+    %{buildroot}%{_prefix}/lib/kernel/install.d/15-update-m1n1.install
 
 %files
-%{_prefix}/lib/kernel/install.d/60-update-m1n1.install
+%{_prefix}/lib/kernel/install.d/15-update-m1n1.install
 
 %changelog
+* Sat Dec 12 2026 TunaOS packagers <packagers@tunaos.org> - 1-2
+- Install plugin as 15-update-m1n1.install to match Fedora asahi-scripts and verify-asahi-image.sh
+
 * Fri Dec 04 2026 TunaOS packagers <packagers@tunaos.org> - 1-1
 - Initial kernel-install hook (tunaos-packages#1117)

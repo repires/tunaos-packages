@@ -9,6 +9,7 @@ compatibility_date = "2024-09-23"
 [vars]
 GHCR_ROUTES = '''
 {
+  "asahi/10-stream-aarch64/": "tuna-os/tunaos-repo/asahi-10-stream-aarch64:current",
   "deb/26.04-resolute/": "tuna-os/tunaos-repo/deb-26.04-resolute:current",
   "fprintd/10-stream-aarch64/": "tuna-os/tunaos-repo/fprintd-10-stream-aarch64:current",
   "gentoo/binpkgs/amd64/": "tuna-os/tunaos-repo/gentoo-binpkgs-amd64:current",
