@@ -1,23 +1,23 @@
 # Desktop Parity Audit & Contract Specifications
 
-This document outlines the desktop parity requirements, contract specifications, and verification tools established to address [tuna-os/tunaos-packages#133](https://github.com/tuna-os/tunaos-packages/issues/133).
+This document defines the desktop parity rules, contract specifications, and check tools for [tuna-os/tunaos-packages#133](https://github.com/tuna-os/tunaos-packages/issues/133).
 
 ## Context & Problem Statement
 
-An audit of 37 published edition images identified that **24 editions were undersized or missing expected desktop packages**. Specifically:
-- **`marlin` non-GNOME editions (`marlin:kde`, `marlin:cosmic`, `marlin:niri`, `marlin:xfce`)**: No-op builds resulting in images identical in size (1.51 GB) containing zero desktop session files or desktop packages (`marlin:kde` contains 338 packages vs `marlin:base` 480 packages and `marlin:gnome` 631 packages).
-- **`flounder` cosmic/niri editions (`flounder:cosmic` 0.73 GB, `flounder:niri` 0.71 GB)**: Smaller than `flounder:base` (1.11 GB), missing essential session components.
-- **`sailfin`, `flounder`, and `grouper` across all desktops**: Authoring package lists against RPM/DNF package names resulted in unresolved names failing softly under `apt` and `zypper`, yielding incomplete desktop installations.
+An audit of 37 published images showed that **24 editions were too small or did not have expected desktop packages**:
+- **`marlin` non-GNOME editions (`marlin:kde`, `marlin:cosmic`, `marlin:niri`, `marlin:xfce`)**: No-op builds produced 1.51 GB images with zero session files. (`marlin:kde` has 338 packages; `marlin:base` has 480; `marlin:gnome` has 631.)
+- **`flounder` cosmic/niri editions (`flounder:cosmic` 0.73 GB, `flounder:niri` 0.71 GB)**: Smaller than `flounder:base` (1.11 GB) without core session parts.
+- **`sailfin`, `flounder`, and `grouper` across all desktops**: Lists used RPM/DNF names, so `apt` and `zypper` ignored unresolved names and installed incomplete desktops.
 
-Furthermore, image compressed size alone cannot reliably distinguish between missing packages and legitimate architectural differences (e.g. EL-family XFCE Wayland stack vs Fedora X11 XFCE).
+Size alone does not separate missing packages from valid differences, such as EL-family XFCE on Wayland or Fedora XFCE on X11.
 
 ## Desktop Experience Contracts & Validation
 
-To guarantee desktop completeness and prevent regression before publishing images, package-level contracts and verification tools must be enforced for all target desktops across all base distributions (RPM, DEB, openSUSE).
+Every target desktop across RPM, DEB, and openSUSE must pass package contracts and verification tools before we publish images.
 
 ### 1. GNOME Desktop Contract
-Defined in [`docs/gnome-desktop-contract.md`](./gnome-desktop-contract.md) and checked via [`scripts/verify-gnome-desktop-experience.py`](https://github.com/tuna-os/tunaos-packages/blob/main/scripts/verify-gnome-desktop-experience.py).
-Required package components:
+[`docs/gnome-desktop-contract.md`](./gnome-desktop-contract.md) defines the contract, and [`scripts/verify-gnome-desktop-experience.py`](https://github.com/tuna-os/tunaos-packages/blob/main/scripts/verify-gnome-desktop-experience.py) checks it.
+Required packages:
 - `gdm`
 - `gnome-keyring`
 - `gnome-session`
@@ -28,11 +28,11 @@ Required package components:
 - `xdg-desktop-portal-gnome`
 
 ### 2. Contract Enforcement Rules for All Desktops
-1. **Hard Failure on Unresolved Package Names**: Package resolution in image builds for Debian/Ubuntu (`apt`), openSUSE (`zypper`), and Enterprise Linux/Fedora (`dnf`) must fail hard on any unresolved desktop package name rather than ignoring missing dependencies.
-2. **Published Installed Package Inventory**: Every edition build must export its effective installed package list (`rpm -qa` / `dpkg-query -W`) alongside image metadata so desktop parity is diffable directly.
-3. **Session & Portal Verification**: Every desktop edition must ship valid session entries in `/usr/share/wayland-sessions/` or `/usr/share/xsessions/`, appropriate greeters/display managers, and required XDG desktop portals.
+1. **Fail on unresolved package names**: Image builds for Debian/Ubuntu (`apt`), openSUSE (`zypper`), and EL/Fedora (`dnf`) must fail on any unresolved package.
+2. **Published package inventory**: Every edition build must export its installed package list (`rpm -qa` / `dpkg-query -W`) with image metadata so we can diff parity.
+3. **Session and portal checks**: Every desktop edition must ship valid session entries in `/usr/share/wayland-sessions/` or `/usr/share/xsessions/`, display managers, and XDG desktop portals.
 
 ## Status & Action Plan
 
-1. **`marlin` non-GNOME & `flounder` cosmic/niri**: Fixed by enforcing mandatory package verification and hard-failing builds when desktop session files or required desktop roots are missing.
-2. **Package Name Mapping (zypper/apt)**: Cross-base package list mappings are continuously audited and synchronized across DNF, APT, and ZYPPER definitions in `manifests/`.
+1. **`marlin` non-GNOME and `flounder` cosmic/niri**: Mandatory package checks now fail builds when session files or required desktop roots are absent.
+2. **Package name maps (`zypper`/`apt`)**: Maintainers audit and update the cross-base package lists across DNF, APT, and ZYPPER definitions in `manifests/`.

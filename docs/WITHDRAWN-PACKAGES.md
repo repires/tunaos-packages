@@ -2,63 +2,28 @@
 
 ## The problem
 
-A target's gap measurement generates its build order as (desktop closure)
-minus (what upstream ships), so the moment upstream adopts a package this
-factory correctly stops rebuilding it. That is only half of reacting to an
-upstream publish: **nothing withdrew the copy already published.** The build
-order shrinks; the served index does not, and the stale rebuild stays
-indexed at whatever version it was cut at, indefinitely.
+A target's gap report builds `(desktop closure)` minus `(what upstream ships)`. Once upstream adopts a package, this factory stops its rebuild. That handles only half of an upstream publish: **nothing withdrew the copy already in our repo**. The build order shrinks, while the served index keeps the stale rebuild at its old version indefinitely.
 
-That would be harmless if version comparison decided which copy a consumer
-installs. It does not. The desktop manifests that enable a target's rebuild
-repository do so at `priority: 5`, and dnf's `priority` is **absolute**, not
-a tie-break: a package from a higher-priority repository wins even when a
-lower-priority one (the upstream the rebuild exists to track) offers a
-newer build. So for any name both repositories carry, ours is what
-installs -- and when ours is the older build, upstream's fix never reaches
-the image. See [tunaos-packages#525](https://github.com/tuna-os/tunaos-packages/issues/525).
+That would not matter if version comparison picked the winner. It does not. Desktop manifests enable a target's rebuild repo at `priority: 5`, and dnf's `priority` is **absolute**, not a tie-break. A package from a repo with higher priority wins, even when a lower-priority repo (upstream) offers a newer build. When both repos carry a name, ours installs — and when ours is older, upstream's fix never reaches the image. See [tunaos-packages#525](https://github.com/tuna-os/tunaos-packages/issues/525).
 
-`scripts/check-upstream-shadowing.py`, wired into `upstream-drift.yml`,
-detects this: it compares a target's served index against its declared
-upstream index and reports every name where ours is older.
+`scripts/check-upstream-shadowing.py` runs in `upstream-drift.yml` to catch this. It compares a target's served index against its declared upstream index and flags every name where ours is older.
 
 ## The remedy is exclusion, not deletion
 
-The obvious remedy -- delete the stale RPM from the live bucket -- is
-exactly the shape of mistake [#124 / INCIDENT-repo-wipe-gnome](../INCIDENT-repo-wipe-gnome.md)
-exists to prevent, and `scripts/publish-rpm-wave.sh`'s NEVER SHRINK guard
-would refuse a publish whose local tree came out smaller than the one it
-synced down -- correctly, since crossing that guard on purpose needs an
-audited path the guard cannot tell apart from the bug it exists to catch.
+If you delete the stale RPM from the live bucket, you cause the exact mistake that [#124 / INCIDENT-repo-wipe-gnome](../INCIDENT-repo-wipe-gnome.md) warns against. Also, the NEVER SHRINK guard in `scripts/publish-rpm-wave.sh` blocks any publish whose local tree shrinks below the synced tree. That guard cannot tell an intentional delete apart from a wipe bug, so it refuses both.
 
-It does not have to cross it. `createrepo_c -x PATTERN` excludes a file
-from the repodata it generates **without touching the file**:
+We do not need to cross that guard. `createrepo_c -x PATTERN` omits a file from repodata **and leaves the file on disk**:
 
-- the RPM stays in the synced-down tree exactly where it was;
-- `count_rpms` (what the NEVER SHRINK guard checks) still counts it, so the
-  guard never observes a withdrawal happening and never has to be told to
-  allow one;
-- and the served index -- what `check-upstream-shadowing.py` measures, and
-  what dnf resolves against -- simply stops naming the withdrawn build, so
-  upstream's copy (served from its own repository, carrying no priority) is
-  what a consumer installs.
+- the RPM stays in the synced tree where it was;
+- `count_rpms` (what NEVER SHRINK checks) still counts the RPM, so the guard never blocks a withdrawal;
+- the served index drops the withdrawn build, so consumers install upstream's copy from upstream's unprioritized repo.
 
-Removing the manifest entry below un-withdraws the package on the very
-next publish: the file never left, so the next `createrepo_c` run indexes
-it back in. No bucket deletion, no new destructive capability, no new
-credential, and nothing a contributor runs against production --
-publication stays exactly where
-[CONTRIBUTING.md](../CONTRIBUTING.md#pull-requests) puts it, in trusted
-GitHub environments only.
+Delete the manifest entry below to restore the package on the next publish. The file never left, so `createrepo_c` indexes it again. This uses no bucket deletion, no destructive tool, and no new credential. Publication stays in trusted GitHub environments only, as [`CONTRIBUTING.md`](../CONTRIBUTING.md#pull-requests) states.
 
 ## How to withdraw a package
 
-1. Run `python3 scripts/check-upstream-shadowing.py --target <target>` (or
-   read the `upstream-shadowing-<target>` artifact `upstream-drift.yml`
-   already uploads) to get the exact `package` and `served_evr` of what is
-   shadowed.
-2. Add one entry per `(name, evr)` under that target in
-   `manifests/withdrawn-packages.yaml`:
+1. Run `python3 scripts/check-upstream-shadowing.py --target <target>` to get the shadowed `package` and `served_evr`. (Or read the `upstream-shadowing-<target>` artifact from `upstream-drift.yml`.)
+2. Add one entry per `(name, evr)` under that target in `manifests/withdrawn-packages.yaml`:
 
    ```yaml
    targets:
@@ -68,59 +33,17 @@ GitHub environments only.
          reason: "public-hummingbird ships 1.9.17-16.p2.3.hum1 (#525)"
    ```
 
-   Anchored on name **and** evr on purpose: the gap measurement already
-   stops asking the factory to rebuild a name upstream ships, so an entry
-   here only ever matches the exact stale build that earned it. A future
-   rebuild of the same name at a different evr -- upstream dropping the
-   package, or this factory legitimately catching back up -- is a
-   different glob and is served normally; nothing here can suppress it by
-   accident.
-3. Open a PR. `tests/test_withdrawn_packages.py` validates the manifest
-   (declared targets are real, no duplicate entries, no glob metacharacters
-   in `name`/`evr`); `scripts/check-upstream-shadowing.py` stops failing
-   for that `(name, evr)` as soon as the entry is merged -- it is reported
-   as `withdrawn, pending publish` instead of an unactioned failure, so the
-   drift check does not stay red waiting on a decision that has already
-   been made.
-4. The withdrawal takes effect on the **next publish** through whichever
-   path reaches that target's prefix. For hummingbird that is both
-   `build-chain-fanout.yml`'s dedicated publish job and
-   `publish-build-chain-rpms.yml`'s matrix publisher (the
-   `hummingbird-x86_64` / `hummingbird-aarch64` cells in
-   `manifests/package-builds.yaml` reach the same prefix the fanout
-   workflow does) -- both plan their excludes from this manifest via
-   `scripts/plan-withdrawn-excludes.py`, so withdrawal holds regardless of
-   which path a maintainer dispatches next.
+   We pin both `name` **and** `evr` on purpose. Gap checks already stop rebuilds of names that upstream ships, so this entry matches only the stale build. A later rebuild at a new `evr` (if upstream drops the package or this factory catches up) uses a new glob. That new build publishes normally without accidental suppression.
+3. Open a PR. `tests/test_withdrawn_packages.py` checks target names, duplicates, and globs in `name`/`evr`. After merge, `scripts/check-upstream-shadowing.py` reports `(name, evr)` as `withdrawn, pending publish` instead of a failure. The drift check stays green without a wait for the next publish.
+4. The change takes effect on the **next publish** for that target's prefix. For `hummingbird`, both `build-chain-fanout.yml` and `publish-build-chain-rpms.yml` (`hummingbird-x86_64` / `hummingbird-aarch64` in `manifests/package-builds.yaml`) reach the same prefix. Both plan excludes from this manifest via `scripts/plan-withdrawn-excludes.py`, so both honor the withdrawal.
 
-No one needs to *do* anything to make withdrawal happen beyond merging the
-manifest entry: publication was already a deliberate, dispatch-only human
-action before this (`docs/PACKAGE_FACTORY.md`'s "adding a publisher trigger
-that is not a deliberate human dispatch is out of contract"), and this
-rides that same dispatch rather than adding a new one.
+You only need to merge the manifest entry. Publication remains a manual, dispatch-only human action (`docs/PACKAGE_FACTORY.md` forbids automatic triggers for publication). This flow uses that existing dispatch instead of a new trigger.
 
 ## Removing an entry
 
-Delete it once `check-upstream-shadowing.py`'s `served_evr` for the package
-no longer matches: either the next publish indexed a build no longer older
-than upstream's, or the name dropped out of the overlap entirely (upstream
-stopped shipping it, and the gap measurement is rebuilding it again).
+Delete the entry once `served_evr` from `check-upstream-shadowing.py` no longer matches. This happens when a new publish updates the build past upstream, or when the name leaves the overlap.
 
 ## What this does not cover
 
-- **Reverse dependencies are not simulated for a withdrawal.** The NEVER
-  BREAK RDEPS gate in `publish-rpm-wave.sh` simulates whether a *staged
-  wave* breaks an existing package's resolution; it does not simulate
-  removing a name from repodata. In practice this is low risk -- the
-  premise of a withdrawal is that upstream's repository (enabled
-  alongside ours, without priority) still serves the name, so a consumer
-  that needed it resolves it from there instead -- but an exact-version
-  `Requires:` on a withdrawn NEVRA from some other still-served package in
-  the same repository would not be caught before publish. The mitigation
-  is the same one that makes withdrawal safe to begin with: it is
-  reversible in one manifest edit and the next publish.
-- **This is per target, not per architecture.** `check-upstream-shadowing.py`
-  measures the architecture implied by a target's `r2_path` (x86_64 for
-  hummingbird today). An entry's glob has no architecture in it on
-  purpose, so it excludes the same `(name, evr)` on every architecture
-  that happens to have published it, but nothing here measures aarch64
-  separately to confirm there is anything to exclude there.
+- **We do not simulate reverse dependencies for withdrawals.** NEVER BREAK RDEPS in `publish-rpm-wave.sh` checks a *staged wave*, not removals from repodata. Risk is low because upstream's repo still serves the package name to consumers. However, an exact-version `Requires:` on a withdrawn NEVRA in the same repo will fail only at install time. One manifest edit and one publish reverse the withdrawal.
+- **This is per target, not per architecture.** `check-upstream-shadowing.py` measures the architecture implied by a target's `r2_path` (`x86_64` for `hummingbird` today). An entry's glob omits architecture on purpose, so it hides `(name, evr)` on all architectures that published it. Nothing measures `aarch64` separately to confirm an exclusion there.

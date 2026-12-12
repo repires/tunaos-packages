@@ -3,36 +3,17 @@
 Assessed 2026-07-27 against `feat/universal-package-recipes` (#115) with the fixes
 from #125 applied.
 
-The bar, from `README.md`: Tideforge *"must prove source, build, install, and runtime
-parity before it replaces any native EL10 GNOME packaging."* The promotion contract in
-`docs/PACKAGE_FACTORY.md` is stricter still: every candidate must *"build in the target
-buildroot, pass package tests, install from the staged repository, and complete a
-desktop/runtime smoke test where the package affects a session."*
+`README.md` sets the bar: Tideforge must prove source, build, install, and runtime parity before it replaces native GNOME packages on EL10. `docs/PACKAGE_FACTORY.md` sets a stricter rule. Every candidate must build in its target root, pass tests, install from a staged repo, and pass a smoke test if it affects a session.
 
-> **Addendum, 2026-09-02.** The strategy question this note kept open is
-> settled in `docs/PACKAGE_FACTORY.md` ("One contract, one build engine per
-> target"): Tideforge stays the recipe renderer for the targets whose
-> coverage is complete (COSMIC and Niri on EL10 and deb; the Niri/DMS stack
-> on Tumbleweed and Arch), each engine builds in its own root, and the
-> contract -- roots, gates, status board, promotion rule -- is what is
-> shared.  A BuildStream-style "build once, package at the end" was
-> measured and rejected for anything compiled
-> (`experiments/tideforge-universal-intermediate.md`).  GNOME on Hummingbird
-> is consumed from utah-packages rather than built (`HUMMINGBIRD-TARGET.md`
-> §7-8); GNOME on DEB is its own measured chain (`gnome51-deb.yaml`), not a
-> Tideforge rollout step.  The runtime-gate table below is still the open
-> work.
+> **Addendum, 2026-09-02.** `docs/PACKAGE_FACTORY.md` ("One contract, one build engine per target") settles the open strategy question. Tideforge stays the renderer for targets with full coverage (COSMIC and Niri on EL10 and deb; Niri/DMS on Tumbleweed and Arch). Each engine builds in its own root, and they share the contract (roots, gates, status board, and promotion rule). We tested and rejected a BuildStream-style "build once, package at the end" flow for compiled software (`experiments/tideforge-universal-intermediate.md`).
+
+> We consume GNOME on Hummingbird from `utah-packages` instead of a local build (`HUMMINGBIRD-TARGET.md` §7-8). GNOME on DEB uses its own chain (`gnome51-deb.yaml`), not Tideforge. The runtime-gate table below remains open work.
 
 ## Verdict
 
-**The switch as usually framed — "move TunaOS packaging to Tideforge" — is not
-available, and not because Tideforge is immature.** For the EL10 GNOME stack that
-TunaOS actually ships, Tideforge is *not a candidate at all*: that queue is declared
-`implementation: native-spec`. There is nothing to switch.
+**We cannot "move all TunaOS packages to Tideforge".** And that is not because Tideforge is immature. That queue uses `implementation: native-spec` for EL10 GNOME, so there is nothing to switch.
 
-What *is* available today is a partial switch of two specific stacks — **COSMIC and
-niri** — whose recipe coverage is complete. Even those cannot be promoted under the
-current contract, because the runtime gates the contract requires do not exist yet.
+Only two stacks — **COSMIC and niri** — have recipes for every root today. Even those cannot pass promotion under the current contract, because the runtime gates that the contract needs do not exist yet.
 
 | Parity dimension | State | Evidence |
 | --- | --- | --- |
@@ -65,10 +46,7 @@ current contract, because the runtime gates the contract requires do not exist y
 | xfce | debian | tideforge-debian | 3 | 2 | libxfce4ui |
 | xfce | arch | native-pkgbuild | 3 | 2 | libxfce4ui |
 
-**The GNOME DEB row is the one to read twice.** Both GNOME DEB queues nominate Tideforge
-and declare 9 roots, but only `bazaar` has a recipe. The eight missing ones are the entire
-GNOME platform stack — glib2 through gdm. That is not a gap to close incrementally; it is
-the hard part of the problem, untouched.
+**Read the DEB row for GNOME twice.** Both GNOME DEB queues select Tideforge and declare 9 roots, but only `bazaar` has a recipe. The eight missing recipes cover the full GNOME platform (`glib2` through `gdm`). That is not a small gap; it is the main body of work, untouched.
 
 ## Declared gates vs. implemented gates
 
@@ -89,64 +67,30 @@ Counted across all five queue manifests:
 | plasma-session-smoke | 2 | **no** |
 | selinux-enforcing | 1 | **no** |
 
-**Every runtime/session gate is declared and none is implemented.** The manifests describe
-a promotion contract that CI cannot currently evaluate. Until that changes, no Tideforge
-recipe is contract-legal for promotion regardless of how green the build matrix is.
+**Every runtime/session gate exists on paper, and CI runs none of them.** The manifests define a promotion contract that CI cannot check now. Until CI runs those gates, no Tideforge recipe qualifies for promotion, even with a green build matrix.
 
-For contrast, the native EL10 GNOME path *does* have runtime verification —
-`build-gnome50-verify.yml` boots a CentOS Stream 10 VM under Lima, waits for GDM, checks
-that gnome-shell survives without crash-looping, and scans the journal for crash
-signatures. That is the standard Tideforge has to meet, and it already exists as a
-worked example to copy. (#430 later retired that workflow; read it from history with
-`git show ea532698^:.github/workflows/build-gnome50-verify.yml`.)
+In contrast, the native EL10 path for GNOME *does* run a runtime check. `build-gnome50-verify.yml` boots a CentOS Stream 10 VM under Lima and waits for GDM. It checks that `gnome-shell` runs without a crash loop and scans the journal for crashes. Tideforge must meet that same bar, and that workflow serves as a clear template. (#430 later retired that workflow; read it from history with `git show ea532698^:.github/workflows/build-gnome50-verify.yml`.)
 
 ## COSMIC installs and smokes, but the full staged closure is still ahead
 
-cosmic-session's gate cell (unified factory, #430) installs the package into a
-clean container and runs its smoke contract -- `start-cosmic` and the
-wayland-sessions desktop file are present -- but the desktop still cannot be
-staged end-to-end: the remaining runtime closure (greetd-selinux,
-adw-gtk3-theme, and the nine cosmic siblings cosmic-session depends on) is not
-all factory-built yet.
+`cosmic-session`'s gate cell (unified factory, #430) installs the package in a clean container and checks its smoke contract. `start-cosmic` and the `wayland-sessions` desktop file exist, yet we still cannot stage the full desktop. The rest of the runtime closure (`greetd-selinux`, `adw-gtk3-theme`, and nine sibling COSMIC packages) lacks factory builds.
 
-So COSMIC meets its install/smoke gate per package, but not the
-full staged-desktop gates (`rpm-md-stage-install`, `greetd-login`, or
-`cosmic-session-smoke` on a complete session) that the desktop edition needs.
+So COSMIC passes its per-package install and smoke gate, not the full desktop gates (`rpm-md-stage-install`, `greetd-login`, or `cosmic-session-smoke`) that the edition needs.
 
 ## Other gaps found
 
-* **aarch64 is declared but never built.** `manifests/package-factory.yaml` declares el10
-  `architectures: [x86_64, aarch64]` and the same for ubuntu/debian (`amd64, arm64`).
-  Tideforge CI builds x86_64/amd64 only. Any promotion would ship a half-architecture repo.
-* **niri on Arch does not build.** `ld.lld: undefined symbol: spa_format_parse_libspa_rs`
-  and six similar — a pipewire-rs/libspa version skew against current Arch pipewire. This
-  is a genuine upstream build problem, not a packaging or renderer bug, and it is
-  unresolved.
-* **`build_repositories` was not honoured.** The manifest declares el10
-  `build_repositories: [crb, epel]`, but the `rpm-payload` job enabled only CRB — which is
-  what caused 13 of the 18 build failures fixed in #125. Worth a validator: nothing
-  currently checks that a workflow's buildroot matches the contract it claims to implement.
+* **Manifests declare `aarch64`, but CI never builds it.** `manifests/package-factory.yaml` lists `[x86_64, aarch64]` for `el10` and `amd64, arm64` for `ubuntu`/`debian`. Tideforge CI builds only `x86_64`/`amd64`, so promotion would ship half an architecture set.
+* **niri on Arch fails to build.** `ld.lld: undefined symbol: spa_format_parse_libspa_rs` and six errors like it come from `pipewire-rs`/`libspa` skew against Arch `pipewire`. This is an upstream build failure, not a recipe or renderer bug, and it remains open.
+* **CI ignored `build_repositories`.** The manifest lists `build_repositories: [crb, epel]` for `el10`, but `rpm-payload` enabled only CRB. That caused 13 of the 18 failures fixed in #125. We need a check that verifies each workflow's buildroot against its contract.
 
 ## Recommended sequence
 
-1. **Do not** attempt to move GNOME/EL10 to Tideforge. It is native-spec by design and the
-   README's own policy keeps it authoritative. Treat this as settled, not pending.
-2. **Implement the session gates first**, modelling them on `build-gnome50-verify.yml`'s
-   Lima+VNC approach. Start with `greetd-login` — it is the most-declared runtime gate (7×)
-   and gates both COSMIC and niri.
-3. **Then promote niri**, not COSMIC. niri has full recipe coverage across four targets and
-   the smallest runtime closure; COSMIC is blocked on a runtime closure that is not yet
-   factory-built.
-4. **Add aarch64** to the Tideforge matrix before any promotion, or narrow the declared
-   architectures in the manifest to match reality.
-5. **Treat GNOME-on-DEB as a separate project**, not a Tideforge rollout step. Eight
-   platform packages — glib2, gtk4, mutter, gnome-shell, gdm and friends — is a body of
-   work comparable to the existing native EL10 effort.
+1. **Do not** try to move GNOME/EL10 to Tideforge. It uses native specs by design, and `README.md` keeps it authoritative. Treat this as settled.
+2. **Build the session gates first**, using `build-gnome50-verify.yml`'s Lima+VNC pattern. Start with `greetd-login`: it appears in 7 manifests and gates both COSMIC and niri.
+3. **Promote niri next**, not COSMIC. `niri` has full recipe coverage across four targets and the smallest runtime closure. COSMIC waits on runtime siblings that lack factory builds.
+4. **Add `aarch64`** to the Tideforge matrix before promotion, or narrow the manifest's target list to match CI.
+5. **Treat GNOME-on-DEB as its own project**, not a Tideforge rollout step. Eight core packages (`glib2`, `gtk4`, `mutter`, `gnome-shell`, `gdm`, and siblings) match the scope of native EL10 work.
 
 ## What #125 does and does not prove
 
-#125 fixes all 18 `Build Tideforge supported targets` failures. That proves the **build**
-dimension across the covered recipes, and it removes the noise that was hiding the real
-readiness picture. It does **not** move source, install, or runtime readiness, because the
-gates that would test those are not implemented. A green matrix on #115 should be read as
-"the renderer works", not "Tideforge is ready to take over."
+#125 fixes all 18 `Build Tideforge supported targets` failures. That proves the **build** step across those recipes and clears noise from the readiness view. It does **not** advance source, install, or runtime readiness, because CI lacks those gates. Read a green matrix on #115 as "the renderer works", not "Tideforge can replace native builds."

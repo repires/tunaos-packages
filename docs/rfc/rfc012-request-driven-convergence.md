@@ -1,20 +1,12 @@
 # RFC 012: From the ask to a working stack
 
-**Status:** Proposed
-**Owner:** unassigned
-**Interacts with:** RFC 011 (`docs/rfc/rfc011-unified-gap-driven-factory.md`,
-the gap engine this rides), `docs/PACKAGE_FACTORY.md` (promotion contract),
-`manifests/package-factory.yaml` (target contract),
-`.github/workflows/build-chain-fanout.yml` (the wave),
-tunaOS `.github/green-criteria.yml` (**what "working" means**),
-tunaOS `build_scripts/checks/verify-desktop-experience.sh`,
-tunaOS `.github/workflows/reusable-build-image.yml` (the boot Gate)
+**Status:** Proposed.
+**Owner:** unassigned.
+**Related:** RFC 011 (`docs/rfc/rfc011-unified-gap-driven-factory.md`, the gap engine), `docs/PACKAGE_FACTORY.md` (promotion contract), `manifests/package-factory.yaml` (target contract), `.github/workflows/build-chain-fanout.yml` (the wave), tunaOS `.github/green-criteria.yml` (**what "ready" means**), tunaOS `build_scripts/checks/verify-desktop-experience.sh`, tunaOS `.github/workflows/reusable-build-image.yml` (the boot Gate).
 
 ## The deliverable is a stack, not a repository
 
-The thing anyone wants from "gnome 51 on hummingbird" is an image that boots
-into a usable session. tunaOS already defines exactly that, per (variant,
-flavor) cell, in `.github/green-criteria.yml`:
+Anyone who asks for `"gnome 51 on hummingbird"` wants an image that boots into a usable session. In `.github/green-criteria.yml`, tunaOS defines that bar per `(variant, flavor)` cell:
 
 | criterion | proves | enforcement |
 | --- | --- | --- |
@@ -23,19 +15,11 @@ flavor) cell, in `.github/green-criteria.yml`:
 | `boots` | a QEMU boot emits `TUNAOS_DESKTOP_CONTRACT_OK` on ttyS0 | blocking |
 | `no_silent_omissions` | nothing was dropped without being surfaced | blocking |
 
-**Every stage of the chain already exists.** The packages repo generates the
-build tree, builds it, and publishes to `repo.tunaos.org`;
-tunaOS's `build_scripts/10-base-packages.sh` points the hummingbird image at
-that exact prefix; `build-hummingbird.yml -f flavor=gnome` builds the image;
-the contract sweep and the Gate judge it. Nothing joins them, and — the part
-that costs whole runs — **the packages side has no idea what the image side
-needs.**
+**Every stage of the chain exists.** The packages repo builds the tree and publishes to `repo.tunaos.org`. On tunaOS, `build_scripts/10-base-packages.sh` points the hummingbird image at that prefix. Then `build-hummingbird.yml -f flavor=gnome` builds the image, and the contract sweep and Gate check it. Nothing joins those steps, and **the packages side does not know what the image side needs**.
 
 ## Problem
 
-Bringing a desktop up on a target is, today, a human driving a loop by hand.
-The GNOME 51 / hummingbird night of 2026-08-28 is the record, and every step
-of it was mechanical except three:
+Today, a human runs a manual loop to stand up a desktop on a target. The GNOME 51 / hummingbird night of 2026-08-28 shows the pattern. Every step was mechanical except three:
 
 | What happened | How long | Was a decision needed? |
 | --- | --- | --- |
@@ -47,80 +31,33 @@ of it was mechanical except three:
 | Cancel a superseded wave, dispatch the next | minutes | no |
 | Repeat, four times | all night | — |
 
-Two waves were cancelled mid-flight and published *nothing* — the publish job
-needs `band4-x86` and `band4-arm`, so a wave that dies at band 1 discards three
-hours of build. The third wave then rebuilt from the same 580 served packages
-the first had started from.
+2 waves cancelled mid-run, and neither published anything. The publish job needs `band4-x86` and `band4-arm`, so a wave that fails at band 1 loses three hours of work. The third wave started from the same 580 served packages as the first.
 
-Three separable problems, and only one of them is about building:
+There are three separate problems, and only one concerns the build itself:
 
-0. **The objective was the repository, not the stack.** Measured against the
-   live hummingbird index on 2026-08-28, the same repo on the same day reads
-   580/673 (86%) over the build order and **3/10** over the packages a GNOME
-   session requires. A loop optimising the first number spends waves on
-   `vdirsyncer` and `hplip` while `gdm`, `gnome-shell`, `gnome-session` and
-   `nautilus` are absent, and every one of those waves moves 580/673 upward
-   and moves the stack not at all.
+0. **The goal was the repo, not the stack.** On 2026-08-28, the hummingbird index stood at `580/673` on the build order. Yet it had only **3/10** of the packages a GNOME session needs. A loop that raises the first count spends waves on `vdirsyncer` and `hplip` while `gdm`, `gnome-shell`, `gnome-session`, and `nautilus` stay absent. Each wave raises `580/673` without progress on the stack.
 
-   This is not hypothetical. tunaOS's own contract check records the outcome:
+   This is real, not theory. tunaOS's contract check records the outcome:
 
-   > Measured on tunaOS run 32813037866 (2026-08-25): the image carried 410
-   > packages — `gnome-backgrounds` and `gnome-user-docs`, no `gnome-shell`,
-   > no `gdm`, no `mutter`, no `gtk4` — and this check called it passed. The
-   > boot gate then failed 15 minutes later on a marker that could never be
-   > emitted, because the packages were dropped upstream
-   > (tunaos-packages#519).
+   > Measured on tunaOS run 32813037866 (2026-08-25): the image held 410 packages — `gnome-backgrounds` and `gnome-user-docs`, no `gnome-shell`, no `gdm`, no `mutter`, no `gtk4` — and this check marked it passed. The boot gate failed 15 minutes later on a marker it could never emit, because upstream had dropped those packages (`tunaos-packages#519`).
 
-   `IS_HUMMINGBIRD` waives every requirement there so hummingbird can
-   bootstrap against incomplete repos — a deliberate policy, and a human's to
-   change. Its consequence is that the image build *cannot* tell you the repo
-   is not ready. It builds an empty desktop and the Gate discovers it a
-   quarter of an hour later. **This side can answer it in seconds, before
-   anything is dispatched.**
+   `IS_HUMMINGBIRD` waives every check there so hummingbird can bootstrap against incomplete repos. That is a human policy choice. As a result, the image build *cannot* warn you when the repo is not ready. It builds an empty desktop, and the Gate catches it 15 minutes later. **This side can answer it in seconds, before CI dispatches anything.**
 
-1. **There is no way to say the ask.** The gap engine already generates the
-   build tree from measurement — it reads the target's live index, takes the
-   transitive closure of the desktop's roots against a reference, subtracts
-   what the target ships, and tiers the residue by real BuildRequires. That is
-   the buildtree, and it is generated, not curated. But "gnome 51 on
-   hummingbird" is not something you can *say*: it is a property that must
-   already be true across six files before the engine will produce it, and
-   missing one of the six is silent (an un-listed `source_paths` entry does not
-   re-key its cell, so the cache serves output built from the old spec).
-   Meanwhile `el10` declares no `gap_measurement` at all, which is exactly why
-   `build-order-gnome51.yml` and `build-order.yml` are hand-curated.
+1. **There is no way to name the ask**. The gap engine reads the target index, computes the root closure against a reference, and subtracts target packages. Then it orders tiers by `BuildRequires`. We generate that build tree, not curate it. Yet `"gnome 51 on hummingbird"` is not a command you can run: six files must agree before the engine builds it. A missed file fails with no error (an omitted `source_paths` entry keeps the old cache key). Meanwhile, `el10` defines no `gap_measurement`, so `build-order-gnome51.yml` and `build-order.yml` stay hand-edited.
 
-2. **Nothing keeps going.** A wave is not a bringup; it is one wave. Every
-   piece needed to converge exists — the served-NVR skip, partial resume,
-   budget deferral, `!cancelled()` collection — and there is no controller that
-   measures, dispatches, re-measures, and knows the difference between "still
-   working" and "stuck".
+2. **Nothing keeps at it.** One wave is not convergence. Every piece for convergence exists: served-NVR skips, partial resumes, budget deferrals, and `!cancelled()` artifact collection. Still, no controller measures, dispatches, re-measures, and separates "in progress" from "stuck".
 
-3. **Every attempt starts cold.** `MOCK_CACHE_DIR` is `runner.temp`, the local
-   repo is rebuilt per job, and the only thing that survives a wave is the
-   published index — which a fan-out updates once, at the end. So the
-   fix-one-spec-and-retry loop costs a wave, and rebuilding the same minimal
-   buildroot is 34.1% of all mock time (`docs/hummingbird-throughput.md`
-   Finding 2) on top.
+3. **Every try starts cold.** `MOCK_CACHE_DIR` points to `runner.temp`, and each job builds a local repo from scratch. Only the final publish keeps output. Fix of one spec costs a whole wave. In addition, repeated setups of the minimal buildroot take 34.1% of mock time (`docs/hummingbird-throughput.md`, Result 2).
 
 ## Design
 
-Three pieces, each usable without the others.
+Three pieces, each useful on its own.
 
 ### 1. The request is the front door
 
-`scripts/build_request.py` resolves `"gnome 51 on hummingbird"` against the
-target contract, the roots manifest it names, and `package-builds.yaml`.
-Everything it returns comes out of those files, so adding a target stays a
-contract block rather than a code change — the rule
-`scripts/factory_contract.py` already enforces on the other side of the same
-manifests. `scripts/request.py` is the CLI (`just want "gnome 51 on
-hummingbird"`), and `--measure` reads the live index and answers the only
-number that matters: **580 of 673 served, 93 to go.**
+`scripts/build_request.py` resolves `"gnome 51 on hummingbird"` from the target contract, its roots manifest, and `package-builds.yaml`. Everything it outputs comes from those files, so a new target needs a contract block instead of code (`scripts/factory_contract.py` checks that rule). `scripts/request.py` provides the CLI (`just want "gnome 51 on hummingbird"`). With `--measure`, it reads the live index and reports: **580 of 673 served, 93 to go.**
 
-A release the roots manifest does not declare is not a typo, it is a **move**,
-and the request reports it as one. The six files that name `src/gnome-51` fall
-into three categories, and the difference is load-bearing:
+A release absent from the roots manifest is not a typo; it is a **move**, and the tool flags it. Six files name `src/gnome-51` across three groups, and that split matters:
 
 | Category | Files | What `--adopt` does |
 | --- | --- | --- |
@@ -128,14 +65,11 @@ into three categories, and the difference is load-bearing:
 | Decided | `manifests/dependency-trees/gnome.yaml` — a `stable:`/`next:` table where a real move shifts both rows | reports it, never rewrites it |
 | Historical | comments recording #542's downgrade and the guards against it | never touched |
 
-`tests/test_a_release_move_touches_every_declaration.py` asserts that no
-tracked file naming a live track escapes all three categories, so the table
-cannot silently go stale — which is the only way a move goes partial.
+`tests/test_a_release_move_touches_every_declaration.py` checks that no tracked file with a live track falls outside those three groups. The table cannot go stale silently, which prevents partial moves.
 
 ### 2. The objective is the stack, in ordered stages
 
-`scripts/stack_readiness.py` partitions every wanted name into three ordered
-stages, and **only the first open one decides anything**:
+`scripts/stack_readiness.py` splits wanted names into three ordered stages. **Only the first open stage decides next steps:**
 
 | stage | what it is | why it comes first |
 | --- | --- | --- |
@@ -153,28 +87,13 @@ session     30/48    remaining 18
 order      562/638   remaining 76
 ```
 
-A stage that is scored but not *ordered* would still let the tail read as
-progress. Judging on the open stage is what makes "580/673 and climbing" stop
-reading as success while gdm is absent.
+A stage with scores and no *order* would let the tail pass as progress. When we judge on the open stage, `"580/673 and up"` no longer reads as success while `gdm` stays absent.
 
-**The limit of a name.** Readiness is measured by name, and a name is
-necessary but not sufficient: the index serves `gtk4` at 4.22.1 against a
-gnome-shell needing ≥ 4.23, so `gtk4` reads as satisfied while nothing built
-against it can link. That is the pango 1.57/1.58 wall, and it is not peculiar
-to this module — tunaOS's contract check "deliberately validates names", and
-the gap engine resolves by name too. `scripts/simulate-buildroot-resolution.py`
-already evaluates versioned and boolean dependencies against the real
-buildroot repo set; wiring its verdict in as a fourth stage is the natural
-next increment, and until then a closed contract stage must not be read as a
-buildable one.
+**The limit of a name.** We measure readiness by name, and a name is not enough on its own. The index serves `gtk4` at 4.22.1 while `gnome-shell` needs `>= 4.23`, so `gtk4` counts as present yet nothing links against it. That is the `pango` 1.57/1.58 wall, and other tools share it. The contract check in tunaOS inspects names on purpose, and the gap engine resolves by name too. `scripts/simulate-buildroot-resolution.py` already checks versioned and boolean deps against real buildroot repos. Next, we wire its result in as a fourth stage; until then, a closed contract stage does not prove a buildable one.
 
 ### 3. The loop stops itself
 
-`.github/workflows/converge.yml` is measure → wave → measure → wave →
-measure → wave → report. Each wave is the *same* fan-out a hand dispatch
-runs (`build-chain-fanout.yml` gained `workflow_call`; its inputs are
-identical, asserted by test). Between waves, `scripts/plan-converge.py`
-measures against the **published index** and decides:
+`.github/workflows/converge.yml` runs measure → wave → measure → wave → measure → wave → report. Each wave uses the same fan-out as a manual dispatch (`build-chain-fanout.yml` added `workflow_call` with identical inputs, verified by test). Between waves, `scripts/plan-converge.py` checks the **published index** and picks a verdict:
 
 ```
 every stage closed         packages-ready
@@ -183,55 +102,25 @@ the open stage stood still blocked    rebuilding cannot fix this
 waves spent                budget     report the residue
 ```
 
-The index, not the wave's own result, because a green shard says its packages
-built — which says nothing about whether anyone can install them, and is
-exactly the direction #519 got wrong.
+It checks the index, not the wave's status, because a green shard only shows its packages built. That does not prove anyone can install them, which is how #519 failed.
 
-The terminal verdict is deliberately **not** called `done`. Nothing on this
-side proves a desktop boots; only tunaOS's Gate can. What this side asserts is
-the negative that was costing whole runs: while the contract stage is open, an
-image build *cannot* boot into a session.
+We deliberately do **not** call the terminal verdict `done`. Nothing here proves a desktop boots; only tunaOS's Gate proves that. This side proves the negative that wasted whole runs: while the contract stage stays open, an image build *cannot* boot into a session.
 
-`blocked` is the point of the whole design. It is the loop reaching the edge
-of what rebuilding can fix, and it hands over rather than burning runners on a
-wall.
+`blocked` is the core idea. The loop hits the limit of what rebuilds can fix and hands off instead of waste on runners.
 
 ### 4. The handoff is one blocker per root cause
 
-`scripts/classify-chain-failures.py` turns the residue into blockers. Its one
-non-obvious job is the cascade split, and the 2026-08-28 wave is the
-motivating case: eight red packages, **one blocker and seven dependents**.
-gtk4 could not build against pango 1.57; libadwaita, mutter, gnome-shell,
-nautilus, xdg-desktop-portal-gnome, gnome-control-center and
-gnome-initial-setup build against gtk4 or mutter-devel and never had a chance.
-Establishing that took a person twenty minutes; it is now a function of the
-logs.
+`scripts/classify-chain-failures.py` turns the residue into blockers. Its main job is the cascade split, shown by the 2026-08-28 wave: eight red packages, **one blocker and seven dependents**. `gtk4` could not build against `pango` 1.57. `libadwaita`, `mutter`, `gnome-shell`, `nautilus`, `xdg-desktop-portal-gnome`, `gnome-control-center`, and `gnome-initial-setup` build against `gtk4` or `mutter-devel` and never had a chance. That took a person twenty minutes to trace; now a script reads it from the logs.
 
-Roots are then classified into the classes this factory has actually paid for
-— `upstream-fetch`, `chain-infra`, `spec-changelog`, `unconditional-test-buildrequires`,
-`version-blocked`, `unsatisfied-buildrequires`, `patch-rejected`,
-`compile-error`, `no-output` — plus `unclassified` and `not-reached`, which
-are first-class outcomes. A classifier that always answers would assert a
-cause from log-line proximity at scale, and this repo has already made that
-exact mistake once in writing.
+We sort roots into classes this factory knows: `upstream-fetch`, `chain-infra`, `spec-changelog`, `unconditional-test-buildrequires`, `version-blocked`, `unsatisfied-buildrequires`, `patch-rejected`, `compile-error`, and `no-output`. `unclassified` and `not-reached` are first-class outcomes too. A classifier that always guesses would blame lines near the end, a mistake this repo already made once.
 
-The residue list comes from the measurement rather than from scraping
-`Failed packages` out of a job log: a failure whose line scrolled past a
-truncated tail is still in the residue, and so is a package no shard ever
-reached.
+The residue list comes from measurement, not `Failed packages` in a job log. A failure whose line scrolled off a truncated tail stays in the residue, and so does an unreached package.
 
-That last case is most of it, and it must not be reported as a bug. The live
-hummingbird residue is 101 names of which one had a failure log; counting
-`not-reached` as a blocker reports "101 blockers" and buries the one that is
-real. Nothing is wrong with an unreached package — the next wave builds it.
+That last case makes up most of the list, and it is not a bug. The live hummingbird residue has 101 names, with one failure log. If we count `not-reached` as a blocker, we report "101 blockers" and bury the real one. An unreached package has no defect; the next wave builds it.
 
 ### 5. The warm host
 
-`scripts/warm-builder.sh` runs a cell on a host that remembers. Nothing new is
-needed in the builder — `build-chain.sh` already skips a package whose exact
-NVR sits in the local repo, and already shares one mock root cache when
-`MOCK_CACHE_DIR` is set. Both are per-run only because the *directories* are
-per-run. Point them at a persistent volume:
+`scripts/warm-builder.sh` runs a cell on a host that keeps state. The builder needs no changes: `build-chain.sh` skips any package whose exact NVR sits in the local repo. It also uses one mock cache when `MOCK_CACHE_DIR` is set. Those are per-run only when their *directories* are per-run. Point both at a persistent volume:
 
 ```
 first run     builds the chain, banks every RPM
@@ -239,28 +128,15 @@ spec fix      --forget gtk4  drops what that source package produced
 next run      rebuilds gtk4 and its dependents; skips the other 580
 ```
 
-`--forget` has to be exact in both directions, and both errors are silent:
-dropping only the main binary leaves `gtk4-devel` from the failed build for
-every dependent to compile against, and dropping by bare prefix takes
-`gtk4-layer-shell` with it. `%{SOURCERPM}` answers exactly; the
-version-release fallback covers a host without `rpm(1)`.
+`--forget` must be exact in both directions, since both errors fail silently. If you drop only the main binary, dependents compile against a stale `gtk4-devel`. If you drop by bare prefix, you delete `gtk4-layer-shell` too. `%{SOURCERPM}` answers cleanly; the version-release fallback works for hosts without `rpm(1)`.
 
-The warm host **never publishes**. Its local repo is a bringup workspace, not
-a repository anyone consumes — promotion stays with the gated publishers, for
-the reasons `INCIDENT-repo-wipe-gnome.md` records. Get the chain green warm,
-then let CI build and publish it from a clean runner, where the result is
-reproducible rather than merely present.
+The warm host **never publishes**. Its local repo is a bringup workspace, not a repo for consumers. Promotion stays with gated publishers for the reasons in `INCIDENT-repo-wipe-gnome.md`. Get the chain green warm, then let CI build and publish from a clean runner for a repeatable result.
 
 ## Where KubeStellar Hive fits
 
-Hive runs a fleet of agents over a backlog: triage labels an issue, a fix
-agent writes the change in an isolated worktree and opens a PR, a deterministic
-coverage gate runs build/lint/test, reviewer agents check for regressions, and
-merge happens according to an autonomy level an admin raises by hand. Its own
-framing is that *coverage*, not model choice, earns the next level.
+Hive runs agents over a backlog. Triage labels an issue, a fix agent writes a PR in a worktree, and a gate runs tests. Reviewers check for regressions, and merge follows an admin autonomy level. Its model holds that *coverage*, not model choice, earns the next level.
 
-That is a good fit here for one specific reason: **this repo's blockers are
-already typed, and the type says whether the fix is mechanical.**
+That fits this repo for one clear reason: **our blockers have types, and each type tells us whether the fix is mechanical.**
 
 | Class | Fix | Suits an agent? |
 | --- | --- | --- |
@@ -273,60 +149,22 @@ already typed, and the type says whether the fix is mechanical.**
 | `compile-error` | read the code | **no** |
 | `unclassified` / `not-reached` | read the log; do not guess | **no** |
 
-So the integration is not "point Hive at the repo". It is:
+So integration does not mean "point Hive at the repo". It means:
 
-1. `converge.yml` files **one issue per request**, refreshed rather than
-   duplicated, labelled `package-factory` and `hive`. A backlog full of
-   near-identical build reports is worse than none — nobody, human or agent,
-   can tell which is current.
-2. The issue body carries the classified blocker list, so triage is reading a
-   field rather than a log.
-3. Hive's autonomy is raised **per class**, not per repo: start with
-   `spec-changelog` and `chain-infra` at the level where an agent may open a
-   hold-gated PR, and leave `version-blocked` and `compile-error` advisory
-   until the evidence says otherwise.
-4. The coverage gate Hive wants already exists and is already the right one:
-   `required-checks` — 2000+ tests and five linters, ~2 minutes. The Package
-   Factory cells are deliberately *not* in it (see
-   `tests/test_the_factory_is_not_a_merge_queue_gate.py`), which is what makes
-   an agent-driven PR loop viable at all: a 2.5-hour gate behind a 1-hour
-   queue timeout cannot pass, and #567 proved it three times in one night.
+1. `converge.yml` keeps **one issue per request**, updated in place, with labels `package-factory` and `hive`. Duplicate build reports make it impossible to tell which is current.
+2. The issue body carries typed blockers, so triage reads a field instead of a log.
+3. Hive raises autonomy **per class**, not per repo. Start `spec-changelog` and `chain-infra` with hold-gated PRs; keep `version-blocked` and `compile-error` advisory until proven safe.
+4. The right gate exists: `required-checks` (2000+ tests and five linters, ~2 minutes). Factory cells stay *out* of it (`tests/test_the_factory_is_not_a_merge_queue_gate.py`). A 2.5-hour gate cannot pass under a 1-hour timeout, as #567 proved three times.
 
-The honest caveat: nothing here has been run against Hive. The claim is that
-the *interface* — a typed, deduplicated, per-class blocker feed with a fast
-deterministic gate behind it — is what an agent fleet needs, and that this repo
-now has it. Whether the fleet closes the mechanical classes is measurable, and
-the measurement is already published: `docs/FACTORY-STATUS.md` reports
-built-vs-needed per target with days-without-movement, and the convergence
-issue carries the served count each run.
+One caveat: we have not run this against Hive yet. The claim is that an agent fleet needs a typed, deduplicated blocker feed behind a fast gate, and this repo has that now. We can see if agents fix the mechanical classes. `docs/FACTORY-STATUS.md` tracks built versus needed with idle days, and the convergence issue posts the served count per run.
 
 ## What this does not do
 
-- **It does not make `el10` answerable to a request.** el10 declares no
-  `gap_measurement`, so its build orders stay hand-curated and `request.py`
-  says so rather than pretending. Adding one is a contract block plus a roots
-  manifest — configuration, not a fork of the engine — and it should land as
-  `mode: exhibit` first, so the generated order can be diffed against the
-  curated one before anything trusts it. That is the same discipline the Fedora
-  XFCE conversion row is following.
+- **It does not make `el10` answer a request.** `el10` has no `gap_measurement`, so its build orders stay hand-edited and `request.py` says so. A contract block and roots manifest add this without a fork. It should start in `mode: exhibit` to diff against the curated order, like the Fedora XFCE row.
 
-- **It does not generalise the fan-out.** `build-chain-fanout.yml` is scoped to
-  the hummingbird cells and says so; converge inherits that scope. Generalising
-  is that file's band blocks (GitHub Actions YAML has no anchors), not this
-  design.
+- **It does not generalize the fan-out.** `build-chain-fanout.yml` targets hummingbird cells, and `converge` inherits that scope. Any generalization belongs in that file's band blocks (GitHub Actions YAML has no anchors), not this design.
 
-- **It does not publish per band.** This is the biggest remaining structural
-  win and it is deliberately out of scope here, because the hazard is real. A
-  wave publishes once, after band 4 on both arches, so a cancel at band 1
-  discards everything. Publishing each band's *new* RPMs (the
-  `fanout-new-<cell>-b<N>-s*` artifacts are already exactly that set) would
-  make every band permanent. The hazard is concurrency: GitHub keeps at most
-  one running plus one pending job per concurrency group and **cancels a
-  second pending one**, so ten band-publishes contending for `publish-rpms`
-  would cancel each other. The shape that avoids it is one publish job per
-  band covering both arches, with band N+1 gated on band N's publish — which
-  also improves cross-shard dependency resolution, at the cost of a sync per
-  band on the critical path. It needs its own change, with its own guards.
+- **It does not publish per band**. That is the largest win left in structure, and we omit it here because of a real hazard. A wave publishes once after band 4 on both arches, so a cancel at band 1 loses everything. If we published each band's *new* RPMs (`fanout-new-<cell>-b<N>-s*`), every band would persist. Yet GitHub concurrency allows one active and one queued job per group, and **cancels a second queued job**. Ten band publishes on `publish-rpms` would cancel one another. One publish job per band across both arches, with band N+1 on band N's publish, avoids that. It also helps cross-shard deps, at the cost of one sync per band. That needs its own change and guards.
 
 ## Plan of attack
 
@@ -344,39 +182,14 @@ issue carries the served count each run.
 | 10 | `gap_measurement` for el10 in `mode: exhibit` | not started |
 | 11 | Hive autonomy raised per blocker class, starting with `spec-changelog` | not started |
 
-Steps 6 and 8 are what remain between this and the literal ask. **6** closes
-the loop across the two repositories: today `packages-ready` prints the
-`gh workflow run "Build Hummingbird" -R tuna-os/tunaos -f flavor=gnome` a human
-or an agent runs, because this session has read-only access to that repo.
-**8** is the ordering consequence of the staged objective — the measurement now
-knows the contract comes first, but a wave still builds in tier order, so the
-loop closes the contract stage eventually rather than deliberately. Pointing
-`build-chain.sh --packages-file` at the open stage's closure would make each
-wave spend its runners on the packages that decide.
+Steps 6 and 8 sit between this design and the full ask. **6** joins both repos: today `packages-ready` prints `gh workflow run "Build Hummingbird" -R tuna-os/tunaos -f flavor=gnome` for a human or agent, because this session has read-only access there. **8** aligns build order with staged goals. Today's waves still run in tier order, so the contract stage closes by chance instead of priority. `build-chain.sh --packages-file` aimed at the open stage closure would focus runners on the packages that decide readiness.
 
 ## Risks
 
-- **A closed contract stage read as a buildable one.** Names are not
-  versions; `gtk4-4.22.1` satisfies the name and not `>= 4.23`. Stated in
-  `stack_readiness.py` where it is relied on, and pinned by a test that fails
-  if the limit stops being documented — the alternative is the next reader
-  taking `packages-ready` for "it will boot".
-- **A residue reported as bugs.** Most unserved names are packages the wave
-  never reached. Counting them as blockers buries the one that is real (101
-  vs 1 on the live residue).
-- **A convergence that dispatches into a wall.** Mitigated by the `blocked`
-  rule and pinned by `tests/test_convergence_stops_when_it_stops_making_progress.py`:
-  a wave whose `if:` does not require the preceding measurement's `continue` is
-  a runaway, and that is asserted per wave.
-- **A `done` from an index that could not be read.** `done` ends the loop, so
-  it is the one verdict that must never be reached on partial evidence; an
-  unreachable index downgrades it to `blocked`.
-- **A cascade misattributed to a prefix.** `gtk4-layer-shell` is not `gtk4`,
-  and `-` is a regex word boundary. Caught by mutation-testing the guard, not
-  by reading it.
-- **A partial release move.** The three-category table plus the
-  no-unclassified-file test; `adopt()` raises rather than rewriting a
-  declaration whose count moved under it.
-- **A warm host's local repo drifting from what CI can reproduce.** The warm
-  builder takes its manifest, mock config and image from
-  `package-builds.yaml`, never from flags, and never publishes.
+- **A closed contract stage read as buildable.** Names are not versions; `gtk4-4.22.1` matches the name yet fails `>= 4.23`. `stack_readiness.py` documents this where used, and a test fails if that note vanishes. Otherwise, a reader might treat `packages-ready` as "it will boot".
+- **A residue reported as bugs.** Most unserved names are packages the wave never reached. If we count them as blockers, we hide the real one (101 vs 1 on the live residue).
+- **A loop that dispatches into a wall.** The `blocked` rule stops this, and `tests/test_convergence_stops_when_it_stops_making_progress.py` checks it. Every wave's `if:` must need `continue` from the last measurement.
+- **A `done` from an unreadable index.** `done` ends the loop, so it must never rely on partial data. An unreachable index downgrades it to `blocked`.
+- **A cascade blamed on the wrong prefix.** `gtk4-layer-shell` is not `gtk4`, and `-` is a regex word boundary. Mutation tests on the guard catch this.
+- **A partial release move.** The three-group table and unclassified-file test stop this. `adopt()` errors instead of a rewrite on a moved declaration.
+- **A warm host's local repo drifts from CI**. The warm builder reads its manifest, mock config, and image from `package-builds.yaml`. It ignores flags and never publishes.

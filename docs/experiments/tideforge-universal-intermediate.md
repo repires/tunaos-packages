@@ -6,19 +6,11 @@
 
 ## Short answer
 
-Tideforge can compile a useful subset **once per CPU architecture** and wrap
-the resulting staged filesystem into RPM, DEB, and pacman packages without
-compiling again. Pure data packages can go further and build once for all
-architectures.
+Tideforge can compile a useful subset **once per CPU architecture** and wrap that staged filesystem into RPM, DEB, and pacman packages without a second compile. Pure data packages can go further and build once for all architectures.
 
-It cannot safely use one distro-agnostic buildroot for the whole catalog. The
-repository's native desktop libraries and compositors bind to target ABIs,
-headers, filesystem layouts, compiler policy, package-generated dependencies,
-and scriptlets. Reusing those binaries across all targets would exchange build
-time for silent ABI and policy failures.
+It cannot safely use one distro-agnostic buildroot for the whole catalog. The repository's native desktop libraries and compositors bind to target ABIs, headers, filesystem layouts, compiler policy, package-generated dependencies, and scriptlets. If we reuse those binaries across all targets, we trade build time for silent ABI and policy failures.
 
-The useful design is therefore **one expensive portable-payload action plus
-cheap target package/gate actions**, not one action that eliminates targets.
+The useful design has **one portable-payload action and cheap target actions for packages and gates**, not one action that removes targets.
 
 ```text
 checksum-pinned source + portable SDK + architecture
@@ -61,7 +53,7 @@ worthwhile fast path, but not a replacement for the native build chains.
 
 ## Prototype result
 
-The prototype seals a staged root into a deterministic TFI tar containing:
+The prototype seals a staged root into a deterministic TFI tar with:
 
 - normalized ownership and timestamps;
 - package/source/build-contract identity;
@@ -69,9 +61,7 @@ The prototype seals a staged root into a deterministic TFI tar containing:
 - the complete payload-tree digest;
 - for each ELF, `DT_NEEDED` libraries and GLIBC/GLIBCXX/CXXABI symbol versions.
 
-`dms-greeter` was staged once from its checksum-verified upstream source on
-x86_64. The resulting payload contained 868 regular files (957 inventory
-entries), and two independent seals were byte-identical:
+We staged `dms-greeter` once from its checksum-verified upstream source on `x86_64`. The output payload had 868 regular files (957 inventory entries), and two independent seals were byte-identical:
 
 ```text
 TFI archive SHA-256: 38b24235600b2560c70ac536d32d53ec372fcd4ca4b823e2b1774ce1388c5d6d
@@ -80,95 +70,46 @@ Targets planned:      el10, ubuntu, debian, opensuse-tumbleweed, arch
 Compile per target:   false for all five
 ```
 
-This proves the byte-reuse boundary for the easiest real package class. It
-does not yet prove production-native packages, signing, or installability; the
-existing factory gates remain authoritative.
+This proves the byte-reuse boundary for the simplest package class. It does not prove production-native packages, signatures, or installability; the factory gates stay authoritative.
 
 ## Why the full “one root per CPU” theory breaks
 
-1. **The buildroot is an ABI input.** A linked binary records required shared
-   libraries and versioned symbols. Building against a newer glibc,
-   libstdc++, Qt, systemd, PipeWire, or desktop library can produce bytes that
-   an older target cannot load. The TFI prototype records these requirements
-   so reuse has a mechanical rejection point instead of an assumption.
-2. **Library destinations differ.** Current recipes already encode
-   `/usr/lib64` for RPM and Debian multiarch paths under `/usr/lib/<tuple>`.
-   A single immutable library payload cannot inhabit both layouts without a
-   target transform, at which point it is no longer the same payload.
-3. **Package metadata is intentionally native.** RPM dependency generators,
-   `dpkg-shlibdeps`, pacman dependency declarations, subpackage splits,
-   ldconfig behavior, sysusers/tmpfiles handling, triggers, and maintainer
-   scripts are different. Tideforge has bug history demonstrating that these
-   differences are load-bearing (`xfconf` split dependencies and openSUSE
-   ldconfig scriptlets are examples in `scripts/tideforge.py`).
-4. **Build policy differs.** Distro hardening flags, debug packages, LTO,
-   Python versions/site paths, and Rust/C FFI behavior are part of what the
-   target build proves. A portable SDK replaces those policies with a new
-   TunaOS ABI policy; it does not make them disappear.
-5. **Install/runtime validation remains per target.** Even a perfectly
-   portable executable can have differently named dependencies or fail a
-   target's integration policy. Removing target roots from validation would
-   violate the existing promotion contract.
+1. **The buildroot is an ABI input.** A linked binary records its shared libraries and versioned symbols. A build against a newer `glibc`, `libstdc++`, Qt, systemd, PipeWire, or desktop library can emit bytes that fail on older targets. The TFI prototype records these rules so reuse has a mechanical check instead of an assumption.
+2. **Library destinations differ.** Current recipes encode `/usr/lib64` for RPM and Debian multiarch paths under `/usr/lib/<tuple>`. A library cannot fit both layouts without a target transform. After a transform, it is no longer the same payload.
+3. **Package metadata is native.** RPM dependency generators, `dpkg-shlibdeps`, pacman dependencies, subpackage splits, ldconfig behavior, sysusers/tmpfiles, triggers, and maintainer scripts differ. Tideforge's bug history shows these differences matter (`xfconf` split dependencies and openSUSE ldconfig scriptlets in `scripts/tideforge.py`).
+4. **Build policy differs.** Distro compiler flags, debug packages, LTO, Python paths, and Rust/C FFI rules apply to target builds. A portable SDK replaces those policies with a TunaOS ABI policy; it does not remove them.
+5. **Install and runtime checks remain per target.** A portable binary can still need different package names or fail target policy. If we skip target roots during checks, we break the promotion contract.
 
 ## Proposed eligibility contract
 
-Tideforge may select its portable-payload handler only when all of these are
-mechanically true:
+Tideforge may select its portable-payload handler only when all of these hold mechanically:
 
-1. one immutable, digest-pinned SDK/sysroot is declared for its architecture;
-2. installation is captured under a normalized `DESTDIR`;
-3. the result contains no undeclared absolute RPATH/RUNPATH, host paths, or
-   build IDs carrying nondeterministic input;
-4. every ELF's interpreter, `DT_NEEDED`, and symbol-version ceiling is within
-   every selected target's declared ABI contract;
-5. target packaging changes metadata and permitted path mappings only; it does
-   not compile or mutate ELF content;
-6. the native package is linted, clean-installed, and smoke-tested on every
-   target exactly as today;
-7. any target failure demotes the recipe to normal target builds rather than
-   weakening the gate.
+1. one immutable, digest-pinned SDK/sysroot exists for its architecture;
+2. install runs under a normalized `DESTDIR`;
+3. the output has no undeclared absolute RPATH/RUNPATH, host paths, or build IDs with nondeterministic input;
+4. every ELF's interpreter, `DT_NEEDED`, and symbol-version ceiling fit every target's ABI contract;
+5. target adapters change metadata and allowed path maps only; they never compile or mutate ELF content;
+6. CI lints, clean-installs, and smoke-tests the native package on every target as today;
+7. any target failure moves the recipe back to normal target builds and keeps the gate intact.
 
-The implementation keeps that decision in the package handler instead of
-duplicating it in manifests. `data` is a noarch candidate. The standardized Go
-handler is a per-architecture candidate when its environment does not request
-CGO; its output is reusable only after inspection proves that every ELF has no
-interpreter and no `DT_NEEDED` entries. Split native outputs and all other build
-systems automatically remain target-native. A candidate build that cannot
-satisfy the proof must fall back to the existing path rather than weakening it.
+The code keeps that decision in the package handler instead of a duplicate manifest rule. `data` is a `noarch` candidate. The Go handler is a per-architecture candidate when its environment sets no CGO. Its output is reusable only after a check proves every ELF has no interpreter and no `DT_NEEDED` entries. Split outputs and all other build systems stay target-native. A build that fails the proof falls back to the normal path and keeps the gate intact.
 
-The action key for this build must intentionally omit the target ID and native
-format. It must include recipe/source/patch digests, architecture, immutable
-SDK digest, toolchain flags, dependency payload keys, and reproducibility
-contract. Separate target packaging keys then include the TFI tree digest,
-target contract, renderer, and target-native dependency mappings.
+The action key for this build must omit target ID and native format. It must include recipe, source, and patch digests, architecture, immutable SDK digest, toolchain flags, dependency keys, and reproducibility contract. Target keys for package wrappers then include the TFI tree digest, target contract, renderer, and target-native dependency maps.
 
 ## Sensible next experiment
 
-Do not start with GNOME, COSMIC, `libseat`, `xfconf`, or `libunwind`. Start with
-two cohorts:
+Do not start with GNOME, COSMIC, `libseat`, `xfconf`, or `libunwind`. Start with two cohorts:
 
-1. ship the four data recipes from one `noarch` TFI through all three native
-   format adapters and run the existing clean-install/smoke gates;
-2. enforce `CGO_ENABLED=0`, static linking, and an empty `DT_NEEDED` set for one
-   Go recipe, then package the exact same per-arch bytes for all five targets.
+1. ship the four `data` recipes from one `noarch` TFI through all three format adapters and run the clean-install and smoke gates;
+2. enforce `CGO_ENABLED=0`, static binaries, and an empty `DT_NEEDED` set for one Go recipe, then wrap those per-arch bytes for all five targets.
 
-Measure wall time and cache storage against today's 5-target cells. Only after
-those are green should the theory be widened to dynamically linked programs
-built against a lowest-common-denominator SDK.
+Measure wall time and cache storage against today's 5-target cells. Only after those pass should we test dynamic binaries built against a lowest-common-denominator SDK.
 
 ## Related prior art
 
-- [nFPM](https://nfpm.goreleaser.com/docs/) demonstrates the narrow model:
-  one prebuilt file set can be wrapped into several native package formats.
-  Its own documentation also says it intentionally covers a simpler feature
-  set, which matches the boundary above.
-- [Flatpak](https://docs.flatpak.org/en/latest/introduction.html) achieves
-  broad distro independence by defining and shipping a runtime. That validates
-  the portable-runtime alternative, but it is a different product from native
-  system packages used to assemble a desktop OS.
-- [glibc dynamic-linker guidance](https://www.sourceware.org/glibc/manual/2.44/html_node/Dynamic-Linker-Hardening.html)
-  documents inspecting versioned dynamic symbols with `readelf`; the prototype
-  records those symbol requirements in every TFI manifest.
+- [nFPM](https://nfpm.goreleaser.com/docs/) shows the narrow model: one prebuilt file set wraps into several native package formats. Its docs also note a simpler feature set, which matches the boundary above.
+- [Flatpak](https://docs.flatpak.org/en/latest/introduction.html) runs across distros because it defines and ships a runtime. That confirms the portable-runtime model, which is a different product from native OS packages.
+- [The glibc dynamic-linker guide](https://www.sourceware.org/glibc/manual/2.44/html_node/Dynamic-Linker-Hardening.html) shows symbol checks with `readelf`; the prototype records those symbol rules in every TFI manifest.
 
 ## Non-goals of this branch
 
