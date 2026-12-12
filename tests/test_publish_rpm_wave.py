@@ -697,3 +697,157 @@ def test_the_wave_is_never_copied_with_a_batched_cp() -> None:
         line for line in SCRIPT.read_text().splitlines() if not line.lstrip().startswith("#")
     )
     assert "-exec cp -t" not in code, "a batched cp -t is back; dedupe by basename instead"
+
+
+# --- payload/header digest audit (#942) -------------------------------------
+
+
+def _digest_aware(stubbed, tmp_path: Path, metadata_of: dict[str, tuple[str, str, str, str, str]]):
+    """Stub `rpm -qp` so digest queries return (name, evr, arch, hdr, pay) per path."""
+    binq = Path(stubbed["PATH"].split(":")[0])
+    table = tmp_path / "rpm_meta.tsv"
+    lines = []
+    for rel, (name, evr, arch, hdr, pay) in metadata_of.items():
+        full = str((tmp_path / rel).resolve())
+        lines.append(f"{full}\t{name}\t{evr}\t{arch}\t{hdr}\t{pay}")
+    table.write_text("\n".join(lines) + ("\n" if lines else ""))
+
+    rpm = binq / "rpm"
+    rpm.write_text(
+        "#!/bin/sh\n"
+        'case "$*" in\n'
+        "  *SHA256HEADER*)\n"
+        "    rc=0\n"
+        "    while [ $# -gt 0 ]; do\n"
+        '      case "$1" in\n'
+        "        --qf) shift 2 ;;\n"
+        "        -*) shift ;;\n"
+        "        *)\n"
+        '          resolved=$(cd "$(dirname "$1")" 2>/dev/null && pwd)/$(basename "$1")\n'
+        f'          row=$(awk -F"\\t" -v p="$resolved" \'$1 == p {{print $2 "\\t" $3 "\\t" $4 "\\t" $5 "\\t" $6; found=1}} END {{if (!found) exit 1}}\' "{table}") || rc=1\n'
+        '          [ -n "$row" ] && printf "%s\\n" "$row"\n'
+        "          shift ;;\n"
+        "      esac\n"
+        "    done\n"
+        "    exit $rc ;;\n"
+        "esac\n"
+        "exit 0\n"
+    )
+    rpm.chmod(0o755)
+    return stubbed
+
+
+def test_exact_republication_with_same_payload_digest_logs_no_warning(tmp_path, stubbed) -> None:
+    """rpmsign changes whole-file bytes on re-sign; matching SHA256HEADER +
+    PAYLOADSHA256 means identical content and must stay quiet."""
+    (tmp_path / "repo" / "build-chain").mkdir(parents=True)
+    (tmp_path / "repo" / "build-chain" / "foo-1.0-1.el10.x86_64.rpm").write_text("old-sig")
+    (tmp_path / "staged").mkdir(parents=True)
+    (tmp_path / "staged" / "foo-1.0-1.el10.x86_64.rpm").write_text("new-sig")
+
+    hdr = "a" * 64
+    pay = "b" * 64
+    env = _digest_aware(stubbed, tmp_path, {
+        "repo/build-chain/foo-1.0-1.el10.x86_64.rpm": ("foo", "0:1.0-1.el10", "x86_64", hdr, pay),
+        "staged/foo-1.0-1.el10.x86_64.rpm": ("foo", "0:1.0-1.el10", "x86_64", hdr, pay),
+    })
+    r = run(tmp_path, env)
+    assert r.returncode == 0, r.stderr
+    assert "WARNING:" not in r.stderr
+    assert "no changed payloads" in r.stdout
+
+
+def test_changed_payload_under_existing_nevra_logs_warning_and_publishes(tmp_path, stubbed) -> None:
+    """Option B (#942): log changed payload/header under an existing NEVRA
+    as report-only without failing the publish."""
+    (tmp_path / "repo" / "build-chain").mkdir(parents=True)
+    (tmp_path / "repo" / "build-chain" / "foo-1.0-1.el10.x86_64.rpm").write_text("old-bytes")
+    (tmp_path / "staged").mkdir(parents=True)
+    (tmp_path / "staged" / "foo-1.0-1.el10.x86_64.rpm").write_text("new-bytes")
+
+    env = _digest_aware(stubbed, tmp_path, {
+        "repo/build-chain/foo-1.0-1.el10.x86_64.rpm": ("foo", "0:1.0-1.el10", "x86_64", "a" * 64, "b" * 64),
+        "staged/foo-1.0-1.el10.x86_64.rpm": ("foo", "0:1.0-1.el10", "x86_64", "c" * 64, "d" * 64),
+    })
+    r = run(tmp_path, env)
+    assert r.returncode == 0, r.stderr
+    assert "WARNING: changed payload/header under existing NEVRA foo-0:1.0-1.el10.x86_64" in r.stderr
+    assert "a" * 64 in r.stderr
+    assert "c" * 64 in r.stderr
+    assert (tmp_path / "repo" / "build-chain" / "foo-1.0-1.el10.x86_64.rpm").read_text() == "new-bytes"
+
+
+def test_changed_payload_under_superseded_nevra_logs_warning_and_supersedes(tmp_path, stubbed) -> None:
+    """SUPERSEDE still wins across subdirs while logging the changed digest."""
+    (tmp_path / "repo" / "tideforge").mkdir(parents=True)
+    (tmp_path / "repo" / "tideforge" / "xfconf-4.21.2-6.el10.x86_64.rpm").write_text("old-bytes")
+    (tmp_path / "staged").mkdir(parents=True)
+    (tmp_path / "staged" / "xfconf-4.21.2-6.el10.x86_64.rpm").write_text("new-bytes")
+
+    env = _digest_aware(stubbed, tmp_path, {
+        "repo/tideforge/xfconf-4.21.2-6.el10.x86_64.rpm": ("xfconf", "0:4.21.2-6.el10", "x86_64", "1" * 64, "2" * 64),
+        "staged/xfconf-4.21.2-6.el10.x86_64.rpm": ("xfconf", "0:4.21.2-6.el10", "x86_64", "3" * 64, "4" * 64),
+    })
+    r = run(tmp_path, env)
+    assert r.returncode == 0, r.stderr
+    assert "WARNING: changed payload/header under existing NEVRA xfconf-0:4.21.2-6.el10.x86_64" in r.stderr
+    assert not (tmp_path / "repo" / "tideforge" / "xfconf-4.21.2-6.el10.x86_64.rpm").exists()
+    assert (tmp_path / "repo" / "build-chain" / "xfconf-4.21.2-6.el10.x86_64.rpm").read_text() == "new-bytes"
+
+
+def test_version_bump_and_distinct_arches_with_different_digests_log_no_warning(tmp_path, stubbed) -> None:
+    (tmp_path / "repo" / "build-chain").mkdir(parents=True)
+    (tmp_path / "repo" / "build-chain" / "foo-1.0-1.el10.x86_64.rpm").write_text("v1-x86_64")
+    (tmp_path / "staged").mkdir(parents=True)
+    (tmp_path / "staged" / "foo-1.0-2.el10.x86_64.rpm").write_text("v2-x86_64")
+    (tmp_path / "staged" / "foo-1.0-1.el10.aarch64.rpm").write_text("v1-aarch64")
+
+    env = _digest_aware(stubbed, tmp_path, {
+        "repo/build-chain/foo-1.0-1.el10.x86_64.rpm": ("foo", "0:1.0-1.el10", "x86_64", "a" * 64, "b" * 64),
+        "staged/foo-1.0-2.el10.x86_64.rpm": ("foo", "0:1.0-2.el10", "x86_64", "c" * 64, "d" * 64),
+        "staged/foo-1.0-1.el10.aarch64.rpm": ("foo", "0:1.0-1.el10", "aarch64", "e" * 64, "f" * 64),
+    })
+    r = run(tmp_path, env)
+    assert r.returncode == 0, r.stderr
+    assert "WARNING:" not in r.stderr
+    assert rpms(tmp_path / "repo") == [
+        "foo-1.0-1.el10.aarch64.rpm",
+        "foo-1.0-1.el10.x86_64.rpm",
+        "foo-1.0-2.el10.x86_64.rpm",
+    ]
+
+
+def test_plus_renamed_repo_file_still_detects_same_nevra_digest_conflict(tmp_path, stubbed) -> None:
+    """'+' in the served filename was renamed to '.', but the RPM header NEVRA
+    still matches the staged '+'-named RPM."""
+    (tmp_path / "repo" / "build-chain").mkdir(parents=True)
+    (tmp_path / "repo" / "build-chain" / "oversteer-udev-0.8.3.git74c7484.el10.noarch.rpm").write_text("old")
+    (tmp_path / "staged").mkdir(parents=True)
+    (tmp_path / "staged" / "oversteer-udev-0.8.3+git74c7484.el10.noarch.rpm").write_text("new")
+
+    env = _digest_aware(stubbed, tmp_path, {
+        "repo/build-chain/oversteer-udev-0.8.3.git74c7484.el10.noarch.rpm": (
+            "oversteer-udev", "0:0.8.3+git74c7484-1.el10", "noarch", "1" * 64, "2" * 64
+        ),
+        "staged/oversteer-udev-0.8.3+git74c7484.el10.noarch.rpm": (
+            "oversteer-udev", "0:0.8.3+git74c7484-1.el10", "noarch", "3" * 64, "4" * 64
+        ),
+    })
+    r = run(tmp_path, env)
+    assert r.returncode == 0, r.stderr
+    assert "WARNING: changed payload/header under existing NEVRA oversteer-udev-0:0.8.3+git74c7484-1.el10.noarch" in r.stderr
+
+
+def test_duplicate_staged_copies_with_matching_digest_log_no_warning(tmp_path, stubbed) -> None:
+    (tmp_path / "staged").mkdir(parents=True)
+    (tmp_path / "staged" / "gtk4-4.22.1-1.el10.x86_64.rpm").write_text("same")
+    (tmp_path / "staged" / "oras" / "cell" / "artifacts").mkdir(parents=True)
+    (tmp_path / "staged" / "oras" / "cell" / "artifacts" / "gtk4-4.22.1-1.el10.x86_64.rpm").write_text("same")
+
+    env = _digest_aware(stubbed, tmp_path, {
+        "staged/gtk4-4.22.1-1.el10.x86_64.rpm": ("gtk4", "0:4.22.1-1.el10", "x86_64", "a" * 64, "b" * 64),
+        "staged/oras/cell/artifacts/gtk4-4.22.1-1.el10.x86_64.rpm": ("gtk4", "0:4.22.1-1.el10", "x86_64", "a" * 64, "b" * 64),
+    })
+    r = run(tmp_path, env)
+    assert r.returncode == 0, r.stderr
+    assert "WARNING:" not in r.stderr

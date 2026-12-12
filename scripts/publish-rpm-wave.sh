@@ -50,6 +50,13 @@
 #                   Subtracted from the NEVER SHRINK baseline, since this is
 #                   the one shrink that is intended.
 #
+#   DIGEST AUDIT    Signing changes whole-file digests without changing the
+#                   immutable header or payload. Before placing or superseding,
+#                   check-rpm-wave-digests.py compares SHA256HEADER +
+#                   PAYLOADSHA256 against surviving repo RPMs under the same
+#                   NEVRA. Report-only first (#942): logs WARNING on changed
+#                   payloads/headers while SUPERSEDE keeps winning.
+#
 #   FOREIGN CONTENT A family prefix carries what this factory built and
 #   (--evict-foreign) signed, and nothing else. gnome50/10-stream-x86_64 was
 #                   filled on 2026-08-04 by the since-deleted
@@ -183,6 +190,13 @@ baseline=$(count_rpms "$REPO")
 echo "==> staged ${staged_count} RPM(s); repo already holds ${baseline}"
 
 mkdir -p "${REPO}/${SUBDIR}"
+
+# Report-only payload/header digest check before cp/SUPERSEDE overwrites or
+# removes existing copies (#942). Runs after EVICT_FOREIGN so evicted foreign
+# packages are excluded, and after rpmsign since header/payload digests are
+# invariant under signing.
+python3 "$(dirname "${BASH_SOURCE[0]}")/check-rpm-wave-digests.py" \
+	--staged "$STAGED" --repo "$REPO"
 
 # ONE COPY PER FILENAME. The same wave reaches this job twice: once as the
 # run's own upload-artifact (flat in staged/) and once from
