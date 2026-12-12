@@ -131,3 +131,4 @@ The GNOME 50 and GNOME 51 Alma package-factory chains now:
 *   **`libebur128`**: Backported from Rawhide (dependency for Pipewire 1.6).
 *   **`libzip`**: Backported from Rawhide (dependency for Localsearch).
 *   **`glycin`**: Built from local SRPM to resolve `gdk-pixbuf2` obsolescence conflicts in Rawhide spec.
+*   **`mozjs140`**: Bumped to `140.17.0` (retaining bundled ICU) and added `rust-configure.patch` (Mozilla D330023 from Fedora `f44`) so `detect_rustc_target` maps `*-redhat-linux-gnu` to `unknown` when `rustc` >= 1.100 reports multiple target candidates (#1251).

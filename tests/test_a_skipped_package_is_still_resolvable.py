@@ -80,8 +80,6 @@ def baseurls(cfg: Path) -> set[str]:
 # This list may only SHRINK. A new violator is a new outage waiting on a
 # publish, so it fails below rather than joining the list.
 KNOWN_GAPS = {
-    "gnome50-el10-aarch64",
-    "xfce-el10-aarch64",
     "xfce-fedora-x86_64",
     "xfce-fedora-aarch64",
     "hummingbird-x86_64",

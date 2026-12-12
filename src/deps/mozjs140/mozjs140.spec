@@ -25,7 +25,7 @@
 %endif
 
 Name:           mozjs%{major}
-Version:        140.13.0
+Version:        140.17.0
 Release:        %autorelease -b3
 Summary:        SpiderMonkey JavaScript library
 
@@ -56,6 +56,10 @@ Patch16:        D261512.1755672843.diff
 
 # TODO: Check with mozilla for cause of these fails and re-enable spidermonkey compile time checks if needed
 Patch20:        spidermonkey_checks_disable.patch
+
+# Fix target detection with latest rust (rustc 1.100.0)
+# https://phabricator.services.mozilla.com/D330023
+Patch21:        rust-configure.patch
 
 BuildRequires:  cargo
 %if "%{toolchain}" == "clang"

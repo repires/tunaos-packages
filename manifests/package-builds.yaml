@@ -116,7 +116,7 @@ native_builds:
     image: ghcr.io/tuna-os/mock-runner:centos-stream-10-aarch64
     verify_image: quay.io/centos/centos:stream10
     manifest: build-order.yml
-    mock_config: centos-stream-10-ci-aarch64
+    mock_config: centos-stream-10-ci-gnome50-aarch64
     source_paths:
       - src/gnome-50/
       - src/deps/
