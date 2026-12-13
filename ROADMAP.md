@@ -115,7 +115,7 @@ query anyone can run. #646 proposes a `2026-Q3 exit` milestone carrying #479,
 | Every build-chain family builds on both arches | packaging | #480, #476 | 🟡 Landed with gnome aarch64 cells deliberately red pending two packaging decisions |
 | Planner-driven publisher for every format | packaging | #476, #479, #481 | 🟡 All three formats have one and promote gated bytes; #479 and #481 are both still open, and the structural boundary is #484 |
 | Retire COPR in favour of GitHub/R2 | packaging | #439, #391, COPR-AUDIT.md | 🔴 Open — Mock CI still consumes a personal unpinned COPR |
-| Desktop-completeness parity floor for every published edition | packaging | #507, tunaos#1294, [docs/desktop-parity-audit.md](./docs/desktop-parity-audit.md) | 🔴 Open — measurement retired without a replacement |
+| Desktop-completeness parity floor for every published edition | packaging | #507, tunaos#1294, [docs/desktop-parity-audit.md](./docs/desktop-parity-audit.md), [docs/desktop-parity-gate.md](./docs/desktop-parity-gate.md) | 🔴 Open — measurement retired; report-only gate added, hard gate still open |
 
 ### Next Quarter (2026 Q4) — "Mature"
 
