@@ -88,7 +88,7 @@ def plan(packages: list[str], distros: list[str], arches: list[str] | None) -> l
     for distro in distros:
         target_name = DISTRO_TARGETS[distro]
         target = publisher_contract.target(target_name, "deb", fail)
-        image = target.get("probe_image")
+        image = target.probe_image
         selected = publisher_contract.architectures(target_name, target, arches, RUNNERS, fail)
 
         for package in packages:

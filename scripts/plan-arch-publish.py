@@ -26,7 +26,6 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import factory_contract  # noqa: E402  (needs the path above)
 import publisher_contract  # noqa: E402
-from target_platform import build_context  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SERVED_ROOT = "https://repo.tunaos.org/"
@@ -48,20 +47,20 @@ def split(value: str) -> list[str]:
 
 def plan(packages: list[str], arches: list[str] | None) -> dict:
     target = publisher_contract.target("arch", "pkg.tar.zst", fail)
-    r2_path = target.get("r2_path")
+    r2_path = target.r2_path
     if not r2_path:
         fail("arch declares no r2_path to publish into")
     if not packages:
         fail("no packages requested")
 
     selected = publisher_contract.architectures("arch", target, arches, RUNNERS, fail)
-    contexts = {arch: build_context(target, arch) for arch in selected}
+    contexts = {arch: target.context_for(arch) for arch in selected}
 
     build = []
     for package in packages:
         recipe = publisher_contract.recipe(package, "arch", fail)
         supported = publisher_contract.recipe_architectures(
-            package, recipe, "arch", target, arches, fail,
+            package, recipe, "arch", target.as_dict(), arches, fail,
         )
         for arch in supported:
             build.append({
@@ -80,7 +79,7 @@ def plan(packages: list[str], arches: list[str] | None) -> dict:
 
     publish = []
     for arch in selected:
-        src = r2_path.replace("{arch}", arch)
+        src = target.destination_for(arch)
         publish.append({
             "arch": arch,
             "packages": ",".join(row["package"] for row in build if row["arch"] == arch),

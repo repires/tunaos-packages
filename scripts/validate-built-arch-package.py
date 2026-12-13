@@ -12,6 +12,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "manifests" / "package-factory.yaml"
 sys.path.insert(0, str(ROOT / "scripts"))
+import factory_contract  # noqa: E402
 import tideforge  # noqa: E402
 
 
@@ -35,12 +36,11 @@ def runtime_dependencies(recipe: dict) -> set[str]:
     """Resolve both native and capability runtime requirements for Arch."""
     runtime = recipe.get("dependencies", {}).get("runtime", {})
     dependencies = list(runtime.get("common", [])) + list(runtime.get("targets", {}).get("arch", []))
-    catalog_data = yaml.safe_load(CATALOG.read_text())
-    catalog = catalog_data.get("dependency_catalog", {}) if isinstance(catalog_data, dict) else {}
+    catalog = factory_contract.load_contract(CATALOG).dependency_catalog
     for capability in runtime.get("capabilities", []):
         mapping = catalog.get(capability, {})
-        packages = mapping.get("arch") if isinstance(mapping, dict) else None
-        if not isinstance(packages, list) or not all(isinstance(package, str) for package in packages):
+        packages = mapping.get("arch")
+        if not packages:
             fail(f"runtime capability has no Arch mapping: {capability}")
         dependencies.extend(packages)
     return dependency_names(dependencies)
@@ -60,8 +60,8 @@ def validate_native(recipe: dict, info: str, native: dict) -> None:
     if not required <= set(packages) or not set(packages) <= permitted:
         fail("built native Arch outputs do not match the complete split package set")
     expected_version = f"{tideforge.pacman_version(recipe['version'])}-{recipe.get('release', 1)}"
-    allowed = tideforge.factory_contract.recipe_architectures(
-        recipe, "arch", tideforge.load_targets()["arch"]
+    allowed = factory_contract.recipe_architectures(
+        recipe, "arch", factory_contract.load_contract(CATALOG).target("arch").build
     )
     observed_architectures = set()
     for record in packages.values():

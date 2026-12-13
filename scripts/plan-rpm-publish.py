@@ -83,14 +83,21 @@ def plan(target_name: str, packages: list[str], arches: list[str] | None) -> dic
     rejection = publisher_contract.production_rejection(target_name)
     if rejection:
         fail(rejection)
-    target = publisher_contract.target(target_name, "rpm", fail)
-    image = target.get("probe_image") or ""
+    raw_target = publisher_contract.target(target_name, "rpm", fail)
+    target = (
+        factory_contract.parse_contract({"targets": {target_name: raw_target}})
+        .target(target_name)
+        .publication
+        if isinstance(raw_target, dict)
+        else raw_target
+    )
+    image = target.probe_image
     if not packages:
         fail("no packages requested")
 
     selected = publisher_contract.architectures(target_name, target, arches, RUNNERS, fail)
 
-    r2_path = target.get("r2_path")
+    r2_path = target.r2_path
     if not r2_path:
         fail(f"target {target_name} declares no r2_path to publish into")
     rejection = publisher_contract.production_rejection(target_name, r2_path)
@@ -101,8 +108,7 @@ def plan(target_name: str, packages: list[str], arches: list[str] | None) -> dic
         # path belongs to the arch whose published_index serves it (fedora:
         # xfce/44-x86_64).
         served = f"{SERVED_ROOT}{r2_path}/"
-        index = target.get("published_index") or {}
-        owners = [arch for arch, urls in index.items() if served in ([urls] if isinstance(urls, str) else urls)]
+        owners = [arch for arch, urls in target.published_index.items() if served in urls]
         foreign = sorted(set(selected) - set(owners))
         if foreign:
             fail(f"target {target_name} r2_path {r2_path} has no {{arch}} and serves only {owners}; "
@@ -117,17 +123,17 @@ def plan(target_name: str, packages: list[str], arches: list[str] | None) -> dic
                 "arch": arch,
                 "runner": RUNNERS[arch],
                 "target": target_name,
-                **publisher_contract.build_context(target, arch),
+                **target.context_for(arch),
                 "cell_id": factory_contract.tideforge_cell_id(package, target_name, arch),
             })
 
     publish = []
     for arch in selected:
         override = BESPOKE.get(target_name, {}).get(arch, {})
-        src = override.get("src") or r2_path.replace("{arch}", arch)
+        src = override.get("src") or target.destination_for(arch)
         row = {
             "arch": arch,
-            **publisher_contract.build_context(target, arch),
+            **target.context_for(arch),
             "src": src,
             "mirror": override.get("mirror", ""),
             "served": override.get("served") or f"{SERVED_ROOT}{src}/",

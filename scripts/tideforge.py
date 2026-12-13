@@ -135,22 +135,30 @@ def load_yaml(path: Path) -> dict:
     return data
 
 
+def load_contract() -> factory_contract.FactoryContract:
+    try:
+        return factory_contract.load_contract(TARGETS)
+    except factory_contract.ContractError as error:
+        fail(str(error))
+        raise AssertionError("unreachable")
+
+
 def load_targets() -> dict:
-    return load_yaml(TARGETS)["targets"]
+    return load_contract().as_dict()["targets"]
 
 
 def load_dependency_catalog() -> dict:
-    return load_yaml(TARGETS).get("dependency_catalog", {})
+    return load_contract().as_dict().get("dependency_catalog", {})
 
 
 def resolve_capabilities(capabilities: list[str], target: str) -> list[str]:
-    catalog = load_dependency_catalog()
+    catalog = load_contract().dependency_catalog
     packages: list[str] = []
     for capability in capabilities:
         if capability not in catalog:
             fail(f"unknown dependency capability: {capability}")
         target_packages = catalog[capability].get(target)
-        if not isinstance(target_packages, list) or not target_packages:
+        if not target_packages:
             fail(f"dependency capability {capability} has no mapping for {target}")
         packages.extend(target_packages)
     return packages
@@ -518,7 +526,7 @@ def target_recipe(recipe: dict, target: str | None) -> dict:
     mapping = recipe.get("build", {}).get("environment_by_target", {})
     if not isinstance(mapping, dict):
         fail("build.environment_by_target must be a mapping")
-    known = load_targets()
+    known = load_contract().targets
     for name, environment in mapping.items():
         if not isinstance(name, str) or name not in known or name not in recipe.get("targets", []):
             fail("build.environment_by_target declares an unknown or unsupported target")
@@ -1146,7 +1154,7 @@ def validate(recipe: dict, target: str | None = None) -> None:
     autoreconf_enabled(recipe)
     configure_options(recipe)
     arch_metadata(recipe)
-    targets = load_targets()
+    targets = load_contract().targets
     requested = recipe["targets"]
     if not isinstance(requested, list) or not requested:
         fail("targets must be a non-empty list")
@@ -1154,7 +1162,7 @@ def validate(recipe: dict, target: str | None = None) -> None:
         if item not in targets:
             fail(f"unknown target: {item}")
         try:
-            factory_contract.recipe_architectures(recipe, item, targets[item])
+            factory_contract.recipe_architectures(recipe, item, targets[item].build)
         except factory_contract.ContractError as error:
             fail(str(error))
     if target and target not in requested:
@@ -1176,7 +1184,7 @@ def validate(recipe: dict, target: str | None = None) -> None:
         for requested_target in requested:
             resolve_capabilities(capabilities, requested_target)
     rust_version(recipe)
-    if any(targets[item].get("format") == "gpkg" for item in requested):
+    if any(targets[item].build.format == "gpkg" for item in requested):
         # Everything the ebuild renderer would otherwise refuse at build time.
         gentoo_category(recipe)
         gentoo_version(recipe["version"])
@@ -2135,7 +2143,7 @@ def render_ebuild(recipe: dict, target: str) -> dict[str, str]:
         for path in recipe["files"]["common"]
         if path.lstrip("/").startswith(GENTOO_DOCOMPRESS_DIRS)
     ]
-    keywords = " ".join(sorted(load_targets()[target]["architectures"]))
+    keywords = " ".join(sorted(load_contract().target(target).build.architectures))
     runner = "cargo_env bash" if uses_cargo else "bash"
     rust_lines = f'RUST_MIN_VER="{minimum_rust}"\n' if minimum_rust else ""
     inherit_line = "inherit cargo\n\n" if uses_cargo else ""
@@ -2194,16 +2202,16 @@ TIDEFORGE_EOF{docompress}
 
 def render(recipe: dict, target: str) -> dict[str, str]:
     recipe = target_recipe(recipe, target)
-    target_data = load_targets()[target]
-    if target_data["format"] == "rpm":
+    target_format = load_contract().target(target).build.format
+    if target_format == "rpm":
         return render_rpm(recipe, target)
-    if target_data["format"] == "deb":
+    if target_format == "deb":
         return render_deb(recipe, target)
-    if target_data["format"] == "pkg.tar.zst":
+    if target_format == "pkg.tar.zst":
         return render_pkgbuild(recipe, target)
-    if target_data["format"] == "gpkg":
+    if target_format == "gpkg":
         return render_ebuild(recipe, target)
-    fail(f"{target}: renderer for {target_data['format']} is scaffold-only")
+    fail(f"{target}: renderer for {target_format} is scaffold-only")
 
 
 def main() -> None:
@@ -2238,7 +2246,7 @@ def main() -> None:
                     "package": recipe["name"],
                     "target": target,
                     "build_dependencies": target_dependencies(recipe, target),
-                    "format": load_targets()[target]["format"],
+                    "format": load_contract().target(target).build.format,
                 },
                 indent=2,
             )

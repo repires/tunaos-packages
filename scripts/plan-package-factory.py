@@ -18,7 +18,6 @@ import yaml
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import consumer_contract
 import factory_contract  # noqa: E402  (needs the path above)
-from target_platform import build_context
 
 RECIPE_CHANGE = re.compile(r"^packages/([^/]+)/")
 COMMON_INPUTS = {
@@ -102,7 +101,7 @@ def runner_for(architecture: str) -> str:
 
 
 def tideforge_cells(root: pathlib.Path) -> list[dict[str, Any]]:
-    factory = load_yaml(root / "manifests/package-factory.yaml")
+    factory = factory_contract.load_contract(root / "manifests/package-factory.yaml")
     cells = []
     for recipe_path in sorted((root / "packages").glob("*/package.yaml")):
         if recipe_path.parent.name.startswith("_"):
@@ -118,15 +117,16 @@ def tideforge_cells(root: pathlib.Path) -> list[dict[str, Any]]:
             }
         )
         for target_id in recipe.get("targets") or []:
-            target = (factory.get("targets") or {}).get(target_id)
-            if not isinstance(target, dict):
+            target_contract = factory.targets.get(target_id)
+            if target_contract is None:
                 raise ValueError(f"{recipe_path}: unknown target {target_id}")
-            package_format = target.get("format")
+            build = target_contract.build
+            package_format = build.format
             if not package_format:
                 raise ValueError(f"{recipe_path}: incomplete target contract {target_id}")
-            architectures = factory_contract.recipe_architectures(recipe, target_id, target)
+            architectures = factory_contract.recipe_architectures(recipe, target_id, build)
             for architecture in architectures:
-                context = build_context(target, str(architecture))
+                context = build.context_for(str(architecture))
                 image = context["image"]
                 cells.append(
                     {
@@ -144,7 +144,7 @@ def tideforge_cells(root: pathlib.Path) -> list[dict[str, Any]]:
                         "manifest": "",
                         "mock_config": "",
                         "family": "tideforge",
-                        "r2_path": str(target.get("r2_path") or ""),
+                        "r2_path": target_contract.publication.r2_path,
                         "tiers": "",
                         "canary_tiers": "",
                         "capabilities": capabilities,
@@ -161,6 +161,7 @@ def tideforge_cells(root: pathlib.Path) -> list[dict[str, Any]]:
 
 def native_cells(root: pathlib.Path) -> list[dict[str, Any]]:
     registry = load_yaml(root / "manifests/package-builds.yaml")
+    factory: factory_contract.FactoryContract | None = None
     cells = []
     for raw in registry.get("native_builds") or []:
         if not isinstance(raw, dict):
@@ -174,9 +175,9 @@ def native_cells(root: pathlib.Path) -> list[dict[str, Any]]:
         if missing:
             raise ValueError(f"native build {cell.get('id', '<unknown>')} misses {missing}")
         if cell["target"] in {"alma10", "alma10-kitten"}:
-            factory = load_yaml(root / "manifests/package-factory.yaml")
-            target = factory["targets"][cell["target"]]
-            context = build_context(target, cell["architecture"])
+            if factory is None:
+                factory = factory_contract.load_contract(root / "manifests/package-factory.yaml")
+            context = factory.target(cell["target"]).verification.context_for(cell["architecture"])
             if any(cell.get(key) != value for key, value in (
                 ("verify_image", context["image"]), ("platform", context["platform"]),
                 ("cpu_baseline", context["cpu_baseline"]),
@@ -220,8 +221,18 @@ def all_cells(root: pathlib.Path) -> list[dict[str, Any]]:
     return sorted(cells, key=lambda cell: cell["id"])
 
 
-def declared_consumer_providers(root: pathlib.Path, factory: dict, cells: list[dict]) -> dict:
+def declared_consumer_providers(
+    root: pathlib.Path,
+    factory: dict | factory_contract.FactoryContract,
+    cells: list[dict],
+) -> dict:
     """Recipe declarations provide build work; native receipts prove satisfaction."""
+    if isinstance(factory, factory_contract.FactoryContract):
+        adapters = [adapter.as_dict() for adapter in factory.consumer_adapters.values()]
+        catalog = factory.dependency_catalog
+    else:
+        adapters = list(factory.get("consumer_adapters", {}).values())
+        catalog = factory.get("dependency_catalog") or {}
     providers = []
     for cell in cells:
         if cell["engine"] != "tideforge":
@@ -229,8 +240,7 @@ def declared_consumer_providers(root: pathlib.Path, factory: dict, cells: list[d
         path = root / cell["recipe"]
         recipe = load_yaml(path)
         manager = {"rpm": "dnf", "deb": "apt", "pkg.tar.zst": "pacman"}.get(cell["format"])
-        matching = [adapter for adapter in factory.get("consumer_adapters", {}).values()
-                    if adapter.get("target") == cell["target"]]
+        matching = [adapter for adapter in adapters if adapter.get("target") == cell["target"]]
         managers = {adapter.get("manager", manager) for adapter in matching}
         if len(managers) > 1:
             raise ValueError("factory target maps to conflicting native consumer managers")
@@ -249,8 +259,8 @@ def declared_consumer_providers(root: pathlib.Path, factory: dict, cells: list[d
                 dependencies = (recipe.get("dependencies") or {}).get(phase) or {}
                 expressions = list(dependencies.get("common") or []) + list((dependencies.get("targets") or {}).get(cell["target"]) or [])
                 for capability in dependencies.get("capabilities") or []:
-                    mapping = (factory.get("dependency_catalog") or {}).get(capability, {}).get(cell["target"])
-                    expressions.extend(mapping if isinstance(mapping, list) else ["unmapped-capability:" + capability])
+                    mapping = catalog.get(capability, {}).get(cell["target"])
+                    expressions.extend(list(mapping) if isinstance(mapping, (list, tuple)) else ["unmapped-capability:" + capability])
                 provider[output] = [{"nativeExpression": expression} for expression in expressions]
             providers.append(provider)
     return {"providers": providers}
@@ -266,14 +276,15 @@ def consumer_factory_plan(args: argparse.Namespace, cells: list[dict]) -> dict |
         raise ValueError("consumer contracts, root, immutable revision and required coverage must be supplied together")
     contracts = consumer_contract.load_contracts(*[args.consumer_contracts, args.consumer_root,
                                                   args.consumer_revision, args.consumer_required_targets])
-    factory = copy.deepcopy(load_yaml(args.root / "manifests/package-factory.yaml"))
+    contract = factory_contract.load_contract(args.root / "manifests/package-factory.yaml")
+    factory = contract.as_dict()
     queues = {}
     for path in sorted((args.root / "manifests/target-queues").glob("*.yaml")):
         for target, queue in (load_yaml(path).get("queues") or {}).items():
             queues.setdefault(target, {})[path.stem] = queue.get("roots", [])
     factory["_consumer_queues"] = queues
     catalog = (consumer_contract.read_json(args.consumer_provider_catalog) if args.consumer_provider_catalog
-               else declared_consumer_providers(args.root, factory, cells))
+               else declared_consumer_providers(args.root, contract, cells))
     report = consumer_contract.plan_consumers(contracts, factory, cells, catalog)
     if args.consumer_plan_output:
         args.consumer_plan_output.write_text(json.dumps(report, sort_keys=True, indent=2) + "\n")
@@ -600,6 +611,23 @@ def yaml_at_revision(root: pathlib.Path, revision: str, path: str) -> dict[str, 
 _pipeline_view = factory_contract.build_view
 
 
+def contract_at_revision(
+    root: pathlib.Path, revision: str, path: str
+) -> factory_contract.FactoryContract | None:
+    completed = subprocess.run(
+        ["git", "show", f"{revision}:{path}"],
+        cwd=root,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    if not completed.stdout.strip():
+        return None
+    return factory_contract.load_contract_text(
+        completed.stdout, source=f"{revision}:{path}"
+    )
+
+
 def changed_contracts(
     root: pathlib.Path, base: str
 ) -> tuple[set[str], set[str], set[tuple[str, str]]]:
@@ -608,10 +636,10 @@ def changed_contracts(
     Missing or unreadable base data fails toward rebuilding every affected
     class by raising; the caller then leaves its selector as ``None``.
     """
-    current_factory = load_yaml(root / "manifests/package-factory.yaml")
-    old_factory = yaml_at_revision(root, base, "manifests/package-factory.yaml")
-    current_targets = current_factory.get("targets") or {}
-    old_targets = old_factory.get("targets") or {}
+    current_factory = factory_contract.load_contract(root / "manifests/package-factory.yaml")
+    old_factory = contract_at_revision(root, base, "manifests/package-factory.yaml")
+    current_targets = current_factory.targets
+    old_targets = old_factory.targets if old_factory is not None else {}
     target_ids = set(current_targets) | set(old_targets)
     changed_targets = {
         target
@@ -619,8 +647,8 @@ def changed_contracts(
         if _pipeline_view(current_targets.get(target)) != _pipeline_view(old_targets.get(target))
     }
 
-    current_catalog = current_factory.get("dependency_catalog") or {}
-    old_catalog = old_factory.get("dependency_catalog") or {}
+    current_catalog = current_factory.dependency_catalog
+    old_catalog = old_factory.dependency_catalog if old_factory is not None else {}
     changed_capabilities: set[tuple[str, str]] = set()
     for capability in set(current_catalog) | set(old_catalog):
         current_mapping = current_catalog.get(capability) or {}
