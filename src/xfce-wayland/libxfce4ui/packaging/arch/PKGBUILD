@@ -7,7 +7,7 @@
 pkgname=libxfce4ui
 pkgver=4.21.7
 pkgrel=1
-_commit=53510e9b78eb598c76f33e7f2c47b08aab42d030
+_commit=5e2d9c2974e1b33676b5f40fd19aad20cb4e7695
 pkgdesc="Widget library for Xfce, including libxfce4kbd-private"
 arch=('x86_64')
 url="https://gitlab.xfce.org/xfce/libxfce4ui"
