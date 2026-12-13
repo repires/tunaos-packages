@@ -1,0 +1,48 @@
+# Rootless Xwayland bridge for Wayland compositors (niri spawns it on demand).
+# Provenance: adapted from wolfi/recipes/xwayland-satellite.yaml (v0.8.3,
+# commit 4130b4fbc399993a2b850a151b36f8428c808483) and upstream
+# Supreeeme/xwayland-satellite v0.8.3 (archive sha256 below). Changes from the
+# Wolfi recipe: rendered as a Tideforge cargo recipe for the `debian` target
+# (Debian Sid, amd64 then arm64), using Debian build-dependency spellings and
+# the `rust` capability; added the native runtime dependency on `xwayland`,
+# which dpkg-shlibdeps cannot derive because the binary spawns it; and a smoke
+# check using upstream's single-dash -version and --test-listenfd-support
+# (--help panics in src/main.rs). Debian Trixie stays a separate target in
+# #1260 / PR #1261.
+schema: 1
+name: xwayland-satellite
+version: "0.8.3"
+release: 1
+summary: Rootless Xwayland integration outside your Wayland compositor
+description: >-
+  xwayland-satellite grants rootless Xwayland integration to any Wayland
+  compositor implementing xdg_wm_base and viewporter, allowing Niri to launch
+  X11 applications on demand.
+license: MPL-2.0
+source:
+  url: https://github.com/Supreeeme/xwayland-satellite/archive/refs/tags/v0.8.3.tar.gz
+  sha256: 8b32873d7d740143ce9efa3cfb43c17d0176b89d2e8ffaa497db709f154fc478
+  directory: xwayland-satellite-0.8.3
+build_system: cargo
+build:
+  # Enable sd_notify readiness support as in wolfi/recipes/xwayland-satellite.yaml.
+  cargo_features: [systemd]
+dependencies:
+  build:
+    # Edition 2024 requires Rust >= 1.85; the `debian` (sid) rust capability
+    # maps to rustc/cargo from the target's own archive.
+    capabilities: [rust]
+    targets:
+      debian: [pkg-config, clang, libclang-dev, libxcb1-dev, libxcb-cursor-dev, libsystemd-dev]
+  runtime:
+    targets:
+      # xwayland-satellite spawns /usr/bin/Xwayland as a subprocess, so
+      # dpkg-shlibdeps will not derive this runtime requirement automatically.
+      debian: [xwayland]
+files:
+  common: [usr/bin/xwayland-satellite]
+verify:
+  # Upstream uses single-dash -version and --test-listenfd-support (unknown
+  # flags like --help panic in src/main.rs).
+  smoke: "xwayland-satellite -version && xwayland-satellite --test-listenfd-support"
+targets: [debian]

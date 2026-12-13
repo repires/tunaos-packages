@@ -14,8 +14,10 @@ queues:
   debian:
     format: deb
     implementation: tideforge-debian
-    suite: trixie
-    roots: [niri, quickshell, greetd, dms, dms-cli, dms-greeter, dgop, danksearch]
+    # The `debian` target's suite is sid (package-factory.yaml); trixie is its
+    # own target and stays with #1260 / PR #1261.
+    suite: sid
+    roots: [niri, xwayland-satellite, quickshell, greetd, dms, dms-cli, dms-greeter, dgop, danksearch]
     gates: [container-build, apt-stage-install, greetd-login, niri-session-smoke]
   opensuse-tumbleweed:
     format: rpm

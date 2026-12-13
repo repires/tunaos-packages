@@ -4,6 +4,9 @@ targets: [el10, ubuntu, debian, opensuse-tumbleweed, arch]
 roots: [niri, dms, dms-cli, dms-greeter, dgop, danksearch, dankcalendar, iio-niri]
 nodes:
   niri: {source: niri-wm/niri, needs: [cargo-toolchain, wayland-stack, libseat, libdisplay-info-devel]}
+  # Niri spawns this on demand for X11 clients; it is a session asset of the
+  # Debian Sid closure, not a link-time dependency of the compositor.
+  xwayland-satellite: {source: Supreeeme/xwayland-satellite, needs: [cargo-toolchain]}
   libseat: {source: kennylevinsen/seatd, needs: [meson, c-compiler, systemd-devel]}
   cli11-devel: {source: CLIUtils/CLI11, needs: [cmake, cpp-compiler]}
   libunwind-devel: {source: libunwind/libunwind, needs: [cpp-compiler]}
