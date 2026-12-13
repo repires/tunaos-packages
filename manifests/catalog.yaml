@@ -2907,11 +2907,14 @@ packages:
     packaging:
       deb:
         tideforge: packages/gala
+      rpm:
+        tideforge: packages/gala
     upstream:
       version: 8.6.2
       source: https://github.com/elementary/gala/archive/refs/tags/8.6.2.tar.gz
       sha256: 3d2234b91ccba0c9676f8a9d8cb186956f9e934578c16dd0f5375a0423ef8bed
     targets:
+      - opensuse-tumbleweed
       - ubuntu
     membership: runtime
     referenced_by:
@@ -9809,17 +9812,48 @@ packages:
     membership: runtime
     referenced_by:
       - .github/workflows/package-factory.yml
+  - name: pantheon-default-settings
+    family: tideforge
+    packaging:
+      rpm:
+        tideforge: packages/pantheon-default-settings
+    upstream:
+      version: 8.1.1
+      source: https://github.com/elementary/default-settings/archive/refs/tags/8.1.1.tar.gz
+      sha256: cdfc8f21bd30544853f4af48ccf68f56b1271efcba8f34ea103665c8b593192e
+    targets:
+      - opensuse-tumbleweed
+    membership: runtime
+    referenced_by:
+      - .github/workflows/package-factory.yml
   - name: pantheon-files
     family: tideforge
     packaging:
       deb:
+        tideforge: packages/pantheon-files
+      rpm:
         tideforge: packages/pantheon-files
     upstream:
       version: 7.3.3
       source: https://github.com/elementary/files/archive/refs/tags/7.3.3.tar.gz
       sha256: 4a3f1c531fb595545a8b05691b22d132fb62c3067b835c37905529f1b7ea3471
     targets:
+      - opensuse-tumbleweed
       - ubuntu
+    membership: runtime
+    referenced_by:
+      - .github/workflows/package-factory.yml
+  - name: pantheon-initial-setup
+    family: tideforge
+    packaging:
+      rpm:
+        tideforge: packages/pantheon-initial-setup
+    upstream:
+      version: 8.0.1
+      source: https://github.com/elementary/initial-setup/archive/refs/tags/8.0.1.tar.gz
+      sha256: c380bafb4415ff0b04b892f3a3eb74c9c4c629c650debceaae553ed2f71b458d
+    targets:
+      - opensuse-tumbleweed
     membership: runtime
     referenced_by:
       - .github/workflows/package-factory.yml

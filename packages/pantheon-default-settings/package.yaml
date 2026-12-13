@@ -1,0 +1,68 @@
+schema: 1
+name: pantheon-default-settings
+version: "8.1.1"
+release: 1
+summary: Default settings for Pantheon
+description: >-
+  Default GSettings overrides, AccountsService interface and policy, and
+  xdg-desktop-portal configuration for Pantheon.
+  Built for sailfin (openSUSE Tumbleweed) (tunaos-packages#1272).
+license: GPL-3.0-or-later
+# Upstream packaging reference: Arch Linux pantheon-default-settings 8.1.1-5
+# (https://gitlab.archlinux.org/archlinux/packaging/packages/pantheon-default-settings,
+# commit 9519a8a). No openSUSE Factory or Fedora spec exists.
+# Tumbleweed delta: mirrors Arch's pruning of elementaryOS-specific /etc
+# (netplan, sudoers, skel, gtk settings), applications, and cups testpage, and
+# renames default-settings.gschema.override to avoid collisions. Retains
+# pantheon-portals.conf (not shipped by Tumbleweed's xdg-desktop-portal-pantheon).
+source:
+  url: https://github.com/elementary/default-settings/archive/refs/tags/8.1.1.tar.gz
+  sha256: cdfc8f21bd30544853f4af48ccf68f56b1271efcba8f34ea103665c8b593192e
+  filename: pantheon-default-settings-8.1.1.tar.gz
+  directory: default-settings-8.1.1
+build_system: custom
+build:
+  prepare:
+    - sed -i '/^terminal=/d' overrides/default-settings.gschema.override.in
+  commands:
+    - >-
+      meson setup build --prefix=/usr --sysconfdir=/etc --buildtype=plain
+      -Dapparmor-profiles=false -Dappcenter-flatpak=false -Dgeoclue=false
+    - meson compile -C build
+install:
+  commands:
+    - DESTDIR={destdir} meson install -C build
+    - rm -rf {destdir}/etc {destdir}/usr/etc {destdir}/usr/share/applications {destdir}/usr/share/cups
+    - >-
+      mv {destdir}/usr/share/glib-2.0/schemas/default-settings.gschema.override
+      {destdir}/usr/share/glib-2.0/schemas/00_io.elementary.pantheon.gschema.override
+dependencies:
+  build:
+    targets:
+      opensuse-tumbleweed:
+        - meson
+        - ninja
+        - pkgconf-pkg-config
+        - pkgconfig(accountsservice)
+        - pkgconfig(dbus-1)
+        - pkgconfig(polkit-gobject-1)
+  runtime:
+    targets:
+      opensuse-tumbleweed:
+        - accountsservice
+        - polkit
+provides:
+  - elementary-default-settings
+files:
+  common:
+    - usr/share/accountsservice/interfaces/io.elementary.pantheon.AccountsService.xml
+    - usr/share/dbus-1/interfaces/io.elementary.pantheon.AccountsService.xml
+    - usr/share/glib-2.0/schemas/00_io.elementary.pantheon.gschema.override
+    - usr/share/polkit-1/actions/io.elementary.pantheon.AccountsService.policy
+    - usr/share/xdg-desktop-portal/pantheon-portals.conf
+verify:
+  smoke: >-
+    test -r /usr/share/polkit-1/actions/io.elementary.pantheon.AccountsService.policy
+    && test -r /usr/share/glib-2.0/schemas/00_io.elementary.pantheon.gschema.override
+    && test -r /usr/share/xdg-desktop-portal/pantheon-portals.conf
+targets: [opensuse-tumbleweed]

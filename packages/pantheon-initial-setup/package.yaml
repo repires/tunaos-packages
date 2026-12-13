@@ -1,0 +1,70 @@
+schema: 1
+name: pantheon-initial-setup
+version: "8.0.1"
+release: 1
+summary: Pantheon initial setup
+description: >-
+  New user setup application designed for the Pantheon desktop.
+  Built for sailfin (openSUSE Tumbleweed), which lacks initial-setup (tunaos-packages#1272).
+license: GPL-3.0-or-later
+# Upstream packaging reference: Arch Linux pantheon-initial-setup 8.0.1-2
+# (https://gitlab.archlinux.org/archlinux/packaging/packages/pantheon-initial-setup,
+# commit ac9580f). No openSUSE Factory or Fedora spec exists.
+# Tumbleweed delta: adds -Wno-error=return-type for Vala-generated C on GCC.
+source:
+  url: https://github.com/elementary/initial-setup/archive/refs/tags/8.0.1.tar.gz
+  sha256: c380bafb4415ff0b04b892f3a3eb74c9c4c629c650debceaae553ed2f71b458d
+  filename: pantheon-initial-setup-8.0.1.tar.gz
+  directory: initial-setup-8.0.1
+build_system: meson
+build:
+  prepare:
+    - export CFLAGS="%{optflags} -Wno-error=return-type"
+dependencies:
+  build:
+    targets:
+      opensuse-tumbleweed:
+        - gcc
+        - meson
+        - ninja
+        - pkgconf-pkg-config
+        - vala
+        - gettext-tools
+        - desktop-file-utils
+        - pkgconfig(accountsservice)
+        - pkgconfig(gee-0.8)
+        - pkgconfig(glib-2.0)
+        - pkgconfig(gobject-2.0)
+        - pkgconfig(granite-7)
+        - pkgconfig(gtk4)
+        - pkgconfig(gtk4-wayland)
+        - pkgconfig(gtk4-x11)
+        - pkgconfig(iso-codes)
+        - pkgconfig(json-glib-1.0)
+        - pkgconfig(libadwaita-1)
+        - pkgconfig(pantheon-wayland-1)
+        - pkgconfig(polkit-gobject-1)
+        - pkgconfig(pwquality)
+        - pkgconfig(x11)
+        - pkgconfig(xkbregistry)
+  runtime:
+    targets:
+      opensuse-tumbleweed:
+        - hicolor-icon-theme
+        - iso-codes
+provides:
+  - io.elementary.initial-setup
+files:
+  common:
+    - usr/bin/io.elementary.initial-setup
+    - usr/share/applications/io.elementary.initial-setup.desktop
+    - usr/share/metainfo/io.elementary.initial-setup.metainfo.xml
+    - usr/share/polkit-1/rules.d/io.elementary.initial-setup.rules
+    - usr/share/icons/hicolor/*/apps/io.elementary.initial-setup.svg
+    - usr/share/locale/*/LC_MESSAGES/io.elementary.initial-setup.mo
+verify:
+  smoke: >-
+    test -x /usr/bin/io.elementary.initial-setup
+    && test -f /usr/share/applications/io.elementary.initial-setup.desktop
+    && test -f /usr/share/polkit-1/rules.d/io.elementary.initial-setup.rules
+targets: [opensuse-tumbleweed]

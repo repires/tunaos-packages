@@ -5,7 +5,7 @@ release: tuna1
 summary: Pantheon file manager
 description: >-
   Files, the Pantheon file manager, with its core library.
-  Built for grouper (Ubuntu resolute), which lacks Pantheon (tunaOS#5433).
+  Built for grouper (Ubuntu resolute, tunaOS#5433) and sailfin (openSUSE Tumbleweed, tunaos-packages#1272).
 license: GPL-3.0-or-later
 # elementary's release tag 7.3.3. The SHA-256 binds the archive bytes admitted.
 source:
@@ -15,6 +15,8 @@ source:
   directory: files-7.3.3
 # Upstream's packaging for 7.3.3: the newest deb-packaging commit whose
 # changelog names this release. It holds only debian/.
+# RPM reference: Fedora elementary-files (7.3.0, f44 commit 0bbfaa2) and Arch
+# pantheon-files (7.3.3); Tumbleweed disables optional zeitgeist.
 sources:
   - url: https://github.com/elementary/files/archive/fa826ad7b53e43de50903f791dcb257c91eb530e.tar.gz
     sha256: a988f955eb1683c12644474a3246e251f9031715f775f1ad3959e5395a27f327
@@ -22,12 +24,77 @@ sources:
     destination: .
     strip_components: 1
 build_system: meson
+build:
+  prepare:
+    - export CFLAGS="%{optflags} -Wno-error=return-type"
+  meson_options: [-Dwith-zeitgeist=disabled]
+dependencies:
+  build:
+    targets:
+      opensuse-tumbleweed:
+        - gcc
+        - meson
+        - ninja
+        - pkgconf-pkg-config
+        - vala
+        - gettext-tools
+        - desktop-file-utils
+        - systemd-rpm-macros
+        - pkgconfig(cloudproviders)
+        - pkgconfig(gdk-x11-3.0)
+        - pkgconfig(gdk-wayland-3.0)
+        - pkgconfig(gee-0.8)
+        - pkgconfig(gio-2.0)
+        - pkgconfig(gio-unix-2.0)
+        - pkgconfig(glib-2.0)
+        - pkgconfig(gmodule-2.0)
+        - pkgconfig(gobject-2.0)
+        - pkgconfig(granite)
+        - pkgconfig(gtk+-3.0)
+        - pkgconfig(libcanberra)
+        - pkgconfig(libgit2-glib-1.0)
+        - pkgconfig(libhandy-1)
+        - pkgconfig(libportal)
+        - pkgconfig(libportal-gtk3)
+        - pkgconfig(pango)
+        - pkgconfig(poppler-glib)
+        - pkgconfig(sqlite3)
+        - pkgconfig(systemd)
 outputs:
   deb:
     upstream_packaging:
       suite: resolute
       format: "3.0 (native)"
       debian_tree: pantheon-files-deb-packaging-fa826ad7b53e.tar.gz
+  rpm:
+    files:
+      - usr/bin/io.elementary.files
+      - usr/bin/io.elementary.files-daemon
+      - usr/bin/io.elementary.files-pkexec
+      - usr/libexec/io.elementary.files.xdg-desktop-portal
+      - usr/lib/systemd/user/io.elementary.files.xdg-desktop-portal.service
+      - usr/lib64/io.elementary.files
+      - usr/lib64/libpantheon-files-core.so.*
+      - usr/share/applications/io.elementary.files.desktop
+      - usr/share/dbus-1/services/io.elementary.files.service
+      - usr/share/dbus-1/services/io.elementary.files.Filemanager1.service
+      - usr/share/dbus-1/services/org.freedesktop.impl.portal.desktop.elementary.files.service
+      - usr/share/glib-2.0/schemas/io.elementary.files.gschema.xml
+      - usr/share/metainfo/io.elementary.files.metainfo.xml
+      - usr/share/polkit-1/actions/io.elementary.files.policy
+      - usr/share/xdg-desktop-portal/portals/io.elementary.files.portal
+      - usr/share/locale/*/LC_MESSAGES/io.elementary.files.mo
+    subpackages:
+      - name: devel
+        summary: Development files for pantheon-files
+        description: Headers, pkg-config metadata, and Vala bindings for pantheon-files-core.
+        requires: ["%{name}%{?_isa} = %{version}-%{release}"]
+        files:
+          - usr/include/pantheon-files-core
+          - usr/lib64/libpantheon-files-core.so
+          - usr/lib64/pkgconfig/pantheon-files-core.pc
+          - usr/share/vala/vapi/pantheon-files-core.deps
+          - usr/share/vala/vapi/pantheon-files-core.vapi
 files:
   common:
     - usr/bin/io.elementary.files
@@ -36,4 +103,9 @@ verify:
   smoke: >-
     test "$(dpkg-query -W -f='${Version}' pantheon-files)" = 7.3.3+tuna1
     && dpkg -L pantheon-files | grep -q -F '/usr/bin/io.elementary.files'
-targets: [ubuntu]
+  targets:
+    opensuse-tumbleweed:
+      install_name: pantheon-files-devel
+      smoke: >-
+        test -x /usr/bin/io.elementary.files && pkg-config --modversion pantheon-files-core && ldconfig -p | grep -q -F libpantheon-files-core.so
+targets: [ubuntu, opensuse-tumbleweed]

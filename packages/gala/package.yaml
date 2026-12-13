@@ -4,8 +4,8 @@ version: "8.6.2"
 release: tuna1
 summary: Pantheon window manager and compositor
 description: >-
-  Gala, the mutter-based window manager of the Pantheon desktop, with libgala and its development files. Gala 8.6.2 supports mutter 50 (libmutter-18), which resolute ships.
-  Built for grouper (Ubuntu resolute), which lacks Pantheon (tunaOS#5433).
+  Gala, the mutter-based window manager of the Pantheon desktop, with libgala and its development files.
+  Built for grouper (Ubuntu resolute, tunaOS#5433) and sailfin (openSUSE Tumbleweed, tunaos-packages#1272).
 license: GPL-3.0-or-later
 # elementary's release tag 8.6.2. GitHub archives can be regenerated: the
 # SHA-256 binds the bytes this recipe admitted.
@@ -16,13 +16,70 @@ source:
   directory: gala-8.6.2
 # Upstream's own Debian packaging for 8.6.2: the newest deb-packaging
 # commit whose changelog names this release. It holds only debian/.
+# For openSUSE Tumbleweed (mutter 51.2), apply Arch's mutter 51 patch
+# (upstream PR #2866, pinned at archlinux/packaging/packages/gala commit
+# 31cb8348b51f7f5b83f7c0c8d6cd7975caa5ba99). OpenSUSE Factory reference:
+# https://src.opensuse.org/pool/gala (8.1.0, 956242b).
 sources:
   - url: https://github.com/elementary/gala/archive/b99eb679d3eeb40870c3720cddbd3ddf1a3c2d62.tar.gz
     sha256: 886248581475d5d1bb9a1127153af8bb2baa86ecf72b40250af6c0d74cefa337
     filename: gala-deb-packaging-b99eb679d3ee.tar.gz
     destination: .
     strip_components: 1
+  - url: https://gitlab.archlinux.org/archlinux/packaging/packages/gala/-/raw/31cb8348b51f7f5b83f7c0c8d6cd7975caa5ba99/gala-mutter51.patch
+    sha256: 399fca60c575aea205e63960298fcd04cb06acf7dfd39c8006900158b5d317d9
+    filename: gala-mutter51.patch
+    destination: patches/gala-mutter51.patch
+    extract: false
+    targets: [opensuse-tumbleweed]
 build_system: meson
+build:
+  # git apply creates the 5 VAPI symlinks declared in gala-mutter51.patch;
+  # -Wno-error=return-type matches openSUSE Factory's Vala C flags.
+  prepare:
+    - git apply patches/gala-mutter51.patch
+    - export CFLAGS="%{optflags} -Wno-error=return-type"
+  meson_options: [-Ddocumentation=false, -Dsystemd=true]
+dependencies:
+  build:
+    targets:
+      opensuse-tumbleweed:
+        - gcc
+        - git-core
+        - meson
+        - ninja
+        - pkgconf-pkg-config
+        - vala
+        - gettext-tools
+        - desktop-file-utils
+        - systemd-rpm-macros
+        - pkgconfig(atk-bridge-2.0)
+        - pkgconfig(gdk-pixbuf-2.0)
+        - pkgconfig(gtk4)
+        - pkgconfig(glib-2.0)
+        - pkgconfig(gobject-2.0)
+        - pkgconfig(gio-2.0)
+        - pkgconfig(gio-unix-2.0)
+        - pkgconfig(gmodule-2.0)
+        - pkgconfig(gee-0.8)
+        - pkgconfig(gnome-desktop-4)
+        - pkgconfig(gnome-bg-4)
+        - pkgconfig(ibus-1.0)
+        - pkgconfig(sqlite3)
+        - pkgconfig(libsystemd)
+        - pkgconfig(libmutter-51)
+        - pkgconfig(mutter-mtk-51)
+        - pkgconfig(mutter-cogl-51)
+        - pkgconfig(mutter-clutter-51)
+        - pkgconfig(glycin-2)
+        - pkgconfig(wayland-scanner)
+        - pkgconfig(wayland-server)
+        - pkgconfig(granite-7)
+        - pkgconfig(json-glib-1.0)
+        - pkgconfig(granite)
+        - pkgconfig(gtk+-3.0)
+        - pkgconfig(libhandy-1)
+        - pkgconfig(xext)
 outputs:
   deb:
     upstream_packaging:
@@ -34,6 +91,36 @@ outputs:
       patches:
         - path: packages/gala/patches/0001-depend-on-libglib2.0-bin-for-postinst.patch
           sha256: def987d9e61ac4bf3a1bbcae361ce6bbda2d0903f28ecd43c034f2f5e4a1b028
+  rpm:
+    files:
+      - usr/bin/gala
+      - usr/bin/gala-daemon
+      - usr/bin/gala-daemon-gtk3
+      - usr/lib64/libgala.so.*
+      - usr/lib64/gala
+      - usr/lib/systemd/user/io.elementary.gala.target
+      - usr/lib/systemd/user/io.elementary.gala@wayland.service
+      - usr/lib/systemd/user/io.elementary.gala@x11.service
+      - etc/xdg/io.elementary.desktop.wm.shell
+      - usr/share/applications/gala.desktop
+      - usr/share/applications/gala-multitaskingview.desktop
+      - usr/share/applications/gala-other.desktop
+      - usr/share/applications/gala-wayland.desktop
+      - usr/share/glib-2.0/schemas/20_elementary.pantheon.wm.gschema.override
+      - usr/share/glib-2.0/schemas/org.pantheon.desktop.gala.gschema.xml
+      - usr/share/metainfo/gala.metainfo.xml
+      - usr/share/locale/*/LC_MESSAGES/gala.mo
+    subpackages:
+      - name: devel
+        summary: Development files for gala
+        description: Headers, pkg-config metadata, and Vala bindings for building against libgala.
+        requires: ["%{name}%{?_isa} = %{version}-%{release}"]
+        files:
+          - usr/include/gala
+          - usr/lib64/libgala.so
+          - usr/lib64/pkgconfig/gala.pc
+          - usr/share/vala/vapi/gala.deps
+          - usr/share/vala/vapi/gala.vapi
 files:
   common:
     - usr/bin/gala
@@ -41,4 +128,9 @@ verify:
   install_name: gala
   smoke: >-
     test "$(dpkg-query -W -f='${Version}' gala)" = 8.6.2+tuna1 && test -x /usr/bin/gala
-targets: [ubuntu]
+  targets:
+    opensuse-tumbleweed:
+      install_name: gala-devel
+      smoke: >-
+        test -x /usr/bin/gala && pkg-config --modversion gala && ldconfig -p | grep -q -F libgala.so.0
+targets: [ubuntu, opensuse-tumbleweed]
