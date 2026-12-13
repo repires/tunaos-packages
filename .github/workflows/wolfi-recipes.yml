@@ -76,6 +76,7 @@ jobs:
             if gh run download "$id" -R "$REPO" -n wolfi-packages-x86_64 -D "$RUNNER_TEMP/seed" 2>/dev/null; then run_id=$id; break; fi
           done
           seeded=
+          seed_sha=
           if [[ -n $run_id ]]; then
             if compgen -G "$RUNNER_TEMP/seed/packages/x86_64/*.apk" >/dev/null; then
               # build.sh signs these again with this run's key (SEEDED=1).
@@ -83,15 +84,19 @@ jobs:
               cp -a "$RUNNER_TEMP/seed/packages/x86_64" wolfi/packages/
               seeded=1
               echo "Seeded from run $run_id: $(find wolfi/packages/x86_64 -name "*.apk" | wc -l) packages"
+              # The commit the seed was built from: the base of the plan step on main.
+              seed_sha=$(gh run view "$run_id" -R "$REPO" --json headSha -q .headSha)
             fi
           fi
           [[ -n $seeded ]] || echo "No seed: building dependencies here"
           echo "seeded=$seeded" >> "$GITHUB_OUTPUT"
+          echo "seed_sha=$seed_sha" >> "$GITHUB_OUTPUT"
       - name: Choose recipes
         id: plan
         env:
           EVENT: ${{ github.event_name }}
           SEEDED: ${{ steps.seed.outputs.seeded }}
+          SEED_SHA: ${{ steps.seed.outputs.seed_sha }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PUSH_BASE: ${{ github.event.before }}
         run: |
@@ -102,6 +107,13 @@ jobs:
           push) base=$PUSH_BASE ;;
           *) base= ;;
           esac
+          # On main the base is the commit the seed was built from, not the push before this
+          # one. A newer push replaces a waiting run, and the cancelled run's push is in no later
+          # diff: a recipe it changed at the same version was never built again (appstream after
+          # fb380541, run 47175470447).
+          if [[ $EVENT == push && -n ${SEED_SHA:-} ]] && git merge-base --is-ancestor "$SEED_SHA" HEAD; then
+            base=$SEED_SHA
+          fi
           # A change outside wolfi/recipes/ (scripts, this workflow) can break any recipe, so it
           # builds them all. A recipe-only change builds it and every recipe that needs it.
           # No change under those paths builds nothing. NOTICE and the Markdown files build
