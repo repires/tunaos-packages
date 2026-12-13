@@ -27,8 +27,9 @@ dependencies:
       alma10-kitten: [gnome-icon-theme]
       ubuntu: [gnome-icon-theme]
       debian: [gnome-icon-theme]
+      trixie: [gnome-icon-theme]
 files:
   common: [usr/share/icons/Pop]
 verify:
   smoke: test -d /usr/share/icons/Pop
-targets: [el10, ubuntu, debian, alma10, alma10-kitten]
+targets: [el10, ubuntu, debian, trixie, alma10, alma10-kitten]

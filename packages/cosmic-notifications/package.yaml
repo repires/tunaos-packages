@@ -40,6 +40,7 @@ dependencies:
       alma10-kitten: [tunaos-rust193 >= 1.93.0, cargo, lld, just, libxkbcommon-devel, wayland-devel]
       ubuntu: [cargo, lld, just, libxkbcommon-dev, libwayland-dev]
       debian: [cargo, lld, just, libxkbcommon-dev, libwayland-dev]
+      trixie: [pkg-config, lld, just, libxkbcommon-dev, libwayland-dev]
   runtime:
     targets:
       # cosmic-icon-theme is TunaOS-built and ships in neither deb archive;
@@ -50,10 +51,11 @@ dependencies:
       alma10-kitten: [cosmic-icon-theme >= 1.9.0]
       ubuntu: []
       debian: []
+      trixie: []
 files:
   common: [usr/bin/cosmic-notifications]
 install:
   commands: ["just rootdir={destdir} prefix=/usr install"]
 verify:
   smoke: test -x /usr/bin/cosmic-notifications
-targets: [el10, ubuntu, debian, alma10, alma10-kitten]
+targets: [el10, ubuntu, debian, trixie, alma10, alma10-kitten]

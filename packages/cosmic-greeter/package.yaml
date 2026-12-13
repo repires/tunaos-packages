@@ -33,6 +33,7 @@ dependencies:
       alma10-kitten: [tunaos-rust193 >= 1.93.0, cargo, lld, wayland-devel, clang-devel, libxkbcommon-devel, just, libudev-devel, libinput-devel, libdav1d-devel]
       ubuntu: [cargo, lld, libwayland-dev, clang, libxkbcommon-dev, just, libudev-dev, libinput-dev]
       debian: [cargo, lld, libwayland-dev, clang, libxkbcommon-dev, just, libudev-dev, libinput-dev]
+      trixie: [pkg-config, lld, libwayland-dev, clang, libxkbcommon-dev, just, libudev-dev, libinput-dev]
   runtime:
     targets:
       # No greetd-selinux on EL10 (Fedora-only policy package, unresolvable
@@ -50,6 +51,7 @@ dependencies:
       alma10-kitten: [dbus, greetd, pam, cosmic-comp >= 1.9.0, cosmic-icon-theme >= 1.9.0]
       ubuntu: [dbus, greetd, libpam-fprintd]
       debian: [dbus, greetd, libpam-fprintd]
+      trixie: [dbus, greetd, libpam-fprintd]
 files:
   common: [usr/bin/cosmic-greeter, usr/bin/cosmic-greeter-daemon, usr/bin/cosmic-greeter-start, usr/share/dbus-1/system.d/com.system76.CosmicGreeter.conf, usr/lib/sysusers.d/cosmic-greeter.conf, usr/lib/tmpfiles.d/cosmic-greeter.conf, etc/greetd/cosmic-greeter.toml, usr/lib/systemd/system/cosmic-greeter.service, usr/lib/systemd/system/cosmic-greeter-daemon.service, etc/pam.d/cosmic-greeter]
 install:
@@ -66,4 +68,4 @@ install:
     - install -Dm0644 debian/cosmic-greeter.pam {destdir}/etc/pam.d/cosmic-greeter
 verify:
   smoke: "test -x /usr/bin/cosmic-greeter && test -x /usr/bin/cosmic-greeter-daemon && test -x /usr/bin/cosmic-greeter-start"
-targets: [el10, ubuntu, debian, alma10, alma10-kitten]
+targets: [el10, ubuntu, debian, trixie, alma10, alma10-kitten]

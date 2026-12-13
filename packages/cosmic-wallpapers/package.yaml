@@ -29,6 +29,8 @@ dependencies:
         - make
       debian:
         - make
+      trixie:
+        - make
 files:
   common:
     - usr/share/backgrounds/cosmic
@@ -43,3 +45,4 @@ targets:
   - alma10-kitten
   - ubuntu
   - debian
+  - trixie

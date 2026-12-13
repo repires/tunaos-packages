@@ -40,6 +40,7 @@ dependencies:
       alma10-kitten: [tunaos-rust193 >= 1.93.0, cargo, lld, just, libinput-devel, wayland-devel, libxkbcommon-devel, systemd-devel, desktop-file-utils, pipewire-devel, clang, libdav1d-devel]
       ubuntu: [cargo, lld, just, libinput-dev, libwayland-dev, libxkbcommon-dev, libsystemd-dev, desktop-file-utils, libpipewire-0.3-dev, clang, libdav1d-dev]
       debian: [cargo, lld, just, libinput-dev, libwayland-dev, libxkbcommon-dev, libsystemd-dev, desktop-file-utils, libpipewire-0.3-dev, clang, libdav1d-dev]
+      trixie: [pkg-config, lld, just, libinput-dev, libwayland-dev, libxkbcommon-dev, libsystemd-dev, desktop-file-utils, libpipewire-0.3-dev, clang, libdav1d-dev]
   runtime:
     targets:
       el10: [cosmic-icon-theme >= 1.9.0, nm-connection-editor, accountsservice, cosmic-settings-daemon >= 1.9.0, cosmic-randr >= 1.9.0, gettext, iso-codes, NetworkManager, ppd-service]
@@ -51,6 +52,7 @@ dependencies:
       # unsatisfiable Depends. The rest are stock archive packages.
       ubuntu: [accountsservice, gettext, iso-codes]
       debian: [accountsservice, gettext, iso-codes]
+      trixie: [accountsservice, gettext, iso-codes]
 files:
   common:
     - usr/bin/cosmic-settings
@@ -65,4 +67,4 @@ install:
   commands: ["just rootdir={destdir} install"]
 verify:
   smoke: "test -x /usr/bin/cosmic-settings && test -f /usr/share/polkit-1/rules.d/cosmic-settings.rules"
-targets: [el10, ubuntu, debian, alma10, alma10-kitten]
+targets: [el10, ubuntu, debian, trixie, alma10, alma10-kitten]

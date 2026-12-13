@@ -79,6 +79,7 @@ def load_factory() -> dict:
 
 QUERY_SCRIPTS["alma10"] = QUERY_SCRIPTS["el10"]
 QUERY_SCRIPTS["alma10-kitten"] = QUERY_SCRIPTS["el10"]
+QUERY_SCRIPTS["trixie"] = QUERY_SCRIPTS["debian"]
 
 
 def native_dependencies(recipe: dict, target: str) -> list[str]:

@@ -52,6 +52,9 @@ dependencies:
         - cargo
         - lld
         - just
+      trixie:
+        - lld
+        - just
 files:
   common:
     - usr/bin/cosmic-screenshot
@@ -68,3 +71,4 @@ targets:
   - alma10-kitten
   - ubuntu
   - debian
+  - trixie

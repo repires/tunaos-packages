@@ -88,6 +88,14 @@ dependencies:
         - libssl-dev
         - libflatpak-dev
         - libsystemd-dev
+      trixie:
+        - pkg-config
+        - lld
+        - just
+        - libxkbcommon-dev
+        - libssl-dev
+        - libflatpak-dev
+        - libsystemd-dev
   runtime:
     targets:
       el10:
@@ -107,6 +115,7 @@ dependencies:
         - cosmic-icon-theme >= 1.9.0
       ubuntu: []
       debian: []
+      trixie: []
 files:
   common:
     - usr/bin/cosmic-initial-setup
@@ -127,3 +136,4 @@ targets:
   - alma10-kitten
   - ubuntu
   - debian
+  - trixie

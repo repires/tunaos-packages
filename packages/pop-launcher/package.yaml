@@ -77,6 +77,12 @@ dependencies:
         - just
         - libegl1-mesa-dev
         - libudev-dev
+      trixie:
+        - pkg-config
+        - lld
+        - just
+        - libegl1-mesa-dev
+        - libudev-dev
   runtime:
     targets:
       el10:
@@ -90,6 +96,7 @@ dependencies:
         - fd-find
       ubuntu: []
       debian: []
+      trixie: []
 files:
   common:
     - usr/bin/pop-launcher
@@ -105,3 +112,4 @@ targets:
   - alma10-kitten
   - ubuntu
   - debian
+  - trixie

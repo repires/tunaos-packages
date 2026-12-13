@@ -42,6 +42,7 @@ dependencies:
       alma10-kitten: [cargo, lld, just, util-linux, libxkbcommon-devel, wayland-devel, pipewire-devel, clang-devel, mesa-libEGL-devel, mesa-libgbm-devel, gstreamer1-devel, glib2-devel]
       ubuntu: [cargo, lld, just, util-linux, libxkbcommon-dev, libwayland-dev, libpipewire-0.3-dev, clang, libegl1-mesa-dev, libgbm-dev, libgstreamer1.0-dev, libglib2.0-dev]
       debian: [cargo, lld, just, util-linux, libxkbcommon-dev, libwayland-dev, libpipewire-0.3-dev, clang, libegl1-mesa-dev, libgbm-dev, libgstreamer1.0-dev, libglib2.0-dev]
+      trixie: [pkg-config, lld, just, util-linux, libxkbcommon-dev, libwayland-dev, libpipewire-0.3-dev, clang, libegl1-mesa-dev, libgbm-dev, libgstreamer1.0-dev, libglib2.0-dev]
   runtime:
     targets:
       # cosmic-icon-theme is TunaOS-built and ships in neither deb archive;
@@ -52,6 +53,7 @@ dependencies:
       alma10-kitten: [cosmic-icon-theme >= 1.9.0]
       ubuntu: []
       debian: []
+      trixie: []
 files:
   common:
     - usr/libexec/xdg-desktop-portal-cosmic
@@ -66,4 +68,4 @@ install:
   commands: ["just rootdir={destdir} prefix=/usr install"]
 verify:
   smoke: "test -x /usr/libexec/xdg-desktop-portal-cosmic && test -f /usr/share/xdg-desktop-portal/portals/cosmic.portal"
-targets: [el10, ubuntu, debian, alma10, alma10-kitten]
+targets: [el10, ubuntu, debian, trixie, alma10, alma10-kitten]

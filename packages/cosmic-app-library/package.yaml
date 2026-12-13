@@ -68,6 +68,10 @@ dependencies:
         - cargo
         - lld
         - just
+      trixie:
+        - pkg-config
+        - lld
+        - just
   runtime:
     targets:
       el10:
@@ -78,6 +82,7 @@ dependencies:
         - cosmic-icon-theme >= 1.9.0
       ubuntu: []
       debian: []
+      trixie: []
 files:
   common:
     - usr/bin/cosmic-app-library
@@ -96,3 +101,4 @@ targets:
   - alma10-kitten
   - ubuntu
   - debian
+  - trixie

@@ -46,6 +46,7 @@ dependencies:
       alma10-kitten: [tunaos-rust193 >= 1.93.0, lld, just, util-linux]
       ubuntu: [lld, just, util-linux]
       debian: [lld, just, util-linux]
+      trixie: [lld, just, util-linux]
 files:
   common:
     - usr/bin/cosmic-panel
@@ -54,4 +55,4 @@ install:
   commands: ["just rootdir={destdir} prefix=/usr install"]
 verify:
   smoke: test -x /usr/bin/cosmic-panel
-targets: [el10, ubuntu, debian, alma10, alma10-kitten]
+targets: [el10, ubuntu, debian, trixie, alma10, alma10-kitten]

@@ -83,6 +83,14 @@ dependencies:
         - libegl1-mesa-dev
         - libseat-dev
         - make
+      trixie:
+        - pkg-config
+        - lld
+        - just
+        - libsystemd-dev
+        - libegl1-mesa-dev
+        - libseat-dev
+        - make
   runtime:
     targets:
       el10:
@@ -96,6 +104,7 @@ dependencies:
         - cosmic-icon-theme >= 1.9.0
       ubuntu: []
       debian: []
+      trixie: []
 files:
   common:
     - usr/bin/cosmic-workspaces
@@ -112,3 +121,4 @@ targets:
   - alma10-kitten
   - ubuntu
   - debian
+  - trixie

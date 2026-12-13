@@ -52,6 +52,7 @@ dependencies:
       alma10-kitten: [tunaos-rust193 >= 1.93.0, cargo, lld, just, patch, systemd-devel, libudev-devel, libinput-devel, wayland-devel, clang-devel, libxkbcommon-devel, pulseaudio-utils, pipewire-devel, openssl-devel]
       ubuntu: [cargo, lld, just, make, patch, libsystemd-dev, libudev-dev, libinput-dev, libwayland-dev, clang, libxkbcommon-dev, pulseaudio-utils, libpipewire-0.3-dev, libssl-dev]
       debian: [cargo, lld, just, make, patch, libsystemd-dev, libudev-dev, libinput-dev, libwayland-dev, clang, libxkbcommon-dev, pulseaudio-utils, libpipewire-0.3-dev, libssl-dev]
+      trixie: [pkg-config, lld, just, make, patch, libsystemd-dev, libudev-dev, libinput-dev, libwayland-dev, clang, libxkbcommon-dev, pulseaudio-utils, libpipewire-0.3-dev, libssl-dev]
   runtime:
     targets:
       # adw-gtk3-theme has no provider on any target (#169): EPEL 10 does
@@ -63,6 +64,7 @@ dependencies:
       alma10-kitten: [acpid, sound-theme-freedesktop]
       ubuntu: [acpid, sound-theme-freedesktop]
       debian: [acpid, sound-theme-freedesktop]
+      trixie: [acpid, sound-theme-freedesktop]
 files:
   common:
     - usr/bin/cosmic-settings-daemon
@@ -72,4 +74,4 @@ install:
   commands: ["make install DESTDIR={destdir} prefix=/usr"]
 verify:
   smoke: "test -x /usr/bin/cosmic-settings-daemon && test -f /usr/share/polkit-1/rules.d/cosmic-settings-daemon.rules"
-targets: [el10, ubuntu, debian, alma10, alma10-kitten]
+targets: [el10, ubuntu, debian, trixie, alma10, alma10-kitten]

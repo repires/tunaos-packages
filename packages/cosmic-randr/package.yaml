@@ -37,10 +37,11 @@ dependencies:
       alma10-kitten: [lld, just]
       ubuntu: [lld, just]
       debian: [lld, just]
+      trixie: [pkg-config, lld, just]
 files:
   common: [usr/bin/cosmic-randr]
 install:
   commands: ["just rootdir={destdir} prefix=/usr install"]
 verify:
   smoke: cosmic-randr --help
-targets: [el10, ubuntu, debian, alma10, alma10-kitten]
+targets: [el10, ubuntu, debian, trixie, alma10, alma10-kitten]

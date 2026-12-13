@@ -65,6 +65,11 @@ dependencies:
         - lld
         - just
         - libudev-dev
+      trixie:
+        - pkg-config
+        - lld
+        - just
+        - libudev-dev
   runtime:
     targets:
       el10:
@@ -75,6 +80,7 @@ dependencies:
         - cosmic-icon-theme >= 1.9.0
       ubuntu: []
       debian: []
+      trixie: []
 files:
   common:
     - usr/bin/cosmic-osk
@@ -89,3 +95,4 @@ targets:
   - alma10-kitten
   - ubuntu
   - debian
+  - trixie
