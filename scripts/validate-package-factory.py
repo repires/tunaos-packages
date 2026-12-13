@@ -9,6 +9,11 @@ from pathlib import Path
 
 import yaml
 
+_HERE = Path(__file__).resolve().parent
+if str(_HERE) not in sys.path:
+    sys.path.insert(0, str(_HERE))
+import factory_contract  # noqa: E402
+
 
 def fail(message: str) -> None:
     print(f"ERROR: {message}", file=sys.stderr)
@@ -79,52 +84,19 @@ def main() -> None:
     parser.add_argument("manifest", type=Path)
     parser.add_argument("--gate-workflow", type=Path, action="append", default=None)
     args = parser.parse_args()
-    data = load_mapping(args.manifest)
-    if data.get("schema") != 1:
-        fail("schema must be 1")
-
-    seen_upstreams: set[str] = set()
-    for upstream in data.get("upstreams", []):
-        upstream_id = upstream.get("id", "")
-        if not upstream_id or upstream_id in seen_upstreams:
-            fail(f"invalid or duplicate upstream id: {upstream_id!r}")
-        if not upstream.get("url", "").startswith("https://"):
-            fail(f"{upstream_id}: URL must use HTTPS")
-        if upstream.get("license_review") != "required":
-            fail(f"{upstream_id}: license_review must be required")
-        seen_upstreams.add(upstream_id)
-
-    targets = data.get("targets", {})
-    if not isinstance(targets, dict) or not targets:
-        fail("targets must be a non-empty mapping")
-    for target_id, target in targets.items():
-        if target.get("status") not in {"supported", "scaffold"}:
-            fail(f"{target_id}: status must be supported or scaffold")
-        for field in ("format", "architectures", "r2_path", "repository"):
-            if not target.get(field):
-                fail(f"{target_id}: {field} is required")
-        from target_platform import build_context
-        for architecture in target["architectures"]:
-            try:
-                context = build_context(target, architecture)
-            except ValueError as exc:
-                fail(f"{target_id}: {exc}")
-            if "/" not in context["image"]:
-                fail(f"{target_id}: probe image must be a fully-qualified container image")
-        if not target["r2_path"].startswith(("rpm/", "apt/", "pacman/", "gentoo/", "hummingbird/", "xfce/")):
-            fail(f"{target_id}: r2_path has an unsupported namespace")
-        if not all(arch in {"x86_64", "aarch64", "amd64", "arm64"} for arch in target["architectures"]):
-            fail(f"{target_id}: unsupported architecture")
-        repositories = target.get("build_repositories", [])
-        if not isinstance(repositories, list) or not all(isinstance(item, str) and item for item in repositories):
-            fail(f"{target_id}: build_repositories must be a list of non-empty names")
+    try:
+        contract = factory_contract.load_contract(
+            args.manifest, require_schema=True, strict=True
+        )
+    except factory_contract.ContractError as error:
+        fail(str(error))
 
     print("Package factory manifest: valid")
     root = args.manifest.parent.parent
     if args.gate_workflow:
-        check_gate_coverage(set(targets), args.gate_workflow)
+        check_gate_coverage(set(contract.targets), args.gate_workflow)
     else:
-        check_coverage(set(targets), matrix_targets(root))
+        check_coverage(set(contract.targets), matrix_targets(root))
 
 
 if __name__ == "__main__":

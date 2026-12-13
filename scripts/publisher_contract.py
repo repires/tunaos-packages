@@ -38,26 +38,38 @@ def split(value: str) -> list[str]:
     return [item.strip() for item in value.split(",") if item.strip()]
 
 
-def target(name: str, expected_format: str, fail: Any,
-           factory: pathlib.Path = FACTORY) -> dict[str, Any]:
+def target_view(
+    name: str, expected_format: str, fail: Any, factory: pathlib.Path = FACTORY
+) -> factory_contract.PublicationView:
+    """Load and return the typed ``PublicationView`` for ``name``."""
     try:
-        targets = factory_contract.load_targets(factory)
+        contract = factory_contract.load_contract(factory)
+        target_contract = contract.require_target(name, expected_format=expected_format)
     except factory_contract.ContractError as error:
         fail(str(error))
         raise AssertionError("fail callback returned")
-    spec = targets.get(name)
-    if not spec:
-        fail(f"unknown target {name!r}; the contract declares {sorted(targets)}")
-    if spec.get("format") != expected_format:
-        fail(f"target {name} is format {spec.get('format')!r}, not {expected_format}")
-    if not spec.get("probe_image") and not spec.get("probe_images"):
+    pub = target_contract.publication
+    if not pub.probe_image and not pub.probe_images:
         fail(f"target {name} declares no probe_image to build in")
-    return spec
+    return pub
 
 
-def architectures(name: str, spec: dict[str, Any], selected: list[str] | None,
-                  runners: dict[str, str], fail: Any) -> list[str]:
-    declared = list(spec.get("architectures") or [])
+target = target_view
+
+
+def architectures(
+    name: str,
+    spec: dict[str, Any] | factory_contract.PublicationView | factory_contract.TargetContract,
+    selected: list[str] | None,
+    runners: dict[str, str],
+    fail: Any,
+) -> list[str]:
+    if isinstance(spec, factory_contract.TargetContract):
+        declared = list(spec.publication.architectures)
+    elif isinstance(spec, factory_contract.PublicationView):
+        declared = list(spec.architectures)
+    else:
+        declared = list(spec.get("architectures") or [])
     if not declared:
         fail(f"target {name} declares no architectures")
     result = selected or declared

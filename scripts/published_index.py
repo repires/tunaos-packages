@@ -48,10 +48,13 @@ import argparse
 import pathlib
 import sys
 
-import yaml
+_HERE = pathlib.Path(__file__).resolve().parent
+if str(_HERE) not in sys.path:
+    sys.path.insert(0, str(_HERE))
+import factory_contract  # noqa: E402
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-MANIFEST = ROOT / "manifests" / "package-factory.yaml"
+ROOT = _HERE.parent
+MANIFEST = factory_contract.FACTORY
 
 
 def normalise(value) -> list[str]:
@@ -61,22 +64,32 @@ def normalise(value) -> list[str]:
     entries are dropped so a commented-out URL cannot become an empty
     baseurl that dnf reads as the current directory.
     """
-    if value is None:
-        return []
-    if isinstance(value, str):
-        value = [value]
-    if not isinstance(value, list):
-        raise TypeError(f"published_index entry must be a string or list, got {value!r}")
-    return [str(url).strip() for url in value if str(url).strip()]
+    return factory_contract.normalise_published_index(value)
 
 
-def urls_for(target: dict, arch: str) -> list[str]:
-    """Published index URLs for one target contract and architecture."""
+def urls_for(target, arch: str) -> list[str]:
+    """Published index URLs for one target contract (view or dict) and architecture."""
+    if isinstance(target, factory_contract.TargetContract):
+        return target.verification.urls_for(arch)
+    if isinstance(
+        target,
+        (
+            factory_contract.BuildView,
+            factory_contract.PublicationView,
+            factory_contract.VerificationView,
+            factory_contract.ReportingView,
+        ),
+    ):
+        return target.urls_for(arch)
     return normalise((target.get("published_index") or {}).get(arch))
 
 
+def load_contract(manifest: pathlib.Path = MANIFEST) -> factory_contract.FactoryContract:
+    return factory_contract.load_contract(manifest)
+
+
 def load(manifest: pathlib.Path = MANIFEST) -> dict:
-    return yaml.safe_load(manifest.read_text(encoding="utf-8")) or {}
+    return load_contract(manifest).as_dict()
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -88,9 +101,13 @@ def main(argv: list[str] | None = None) -> int:
                         help="print space-separated on one line")
     args = parser.parse_args(argv)
 
-    factory = load(args.manifest)
-    target = (factory.get("targets") or {}).get(args.target) or {}
-    resolved = urls_for(target, args.arch)
+    try:
+        contract = load_contract(args.manifest)
+    except factory_contract.ContractError as error:
+        print(f"ERROR: {error}", file=sys.stderr)
+        return 1
+    target = contract.targets.get(args.target)
+    resolved = target.verification.urls_for(args.arch) if target is not None else []
     if args.join:
         print(" ".join(resolved))
     else:
