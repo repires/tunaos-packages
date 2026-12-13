@@ -13,7 +13,15 @@ sources:
   - {url: https://src.fedoraproject.org/repo/pkgs/rpms/cosmic-greeter/vendor-1.10.0.tar.gz/sha512/eb90013aeb0abb418abd73dfd444ac046f66d4c3e0ca7fe94138afe1fa44c8b943e948fc40fbb7485da06a0c7acee341771116a45340a2a41c843f27a3de506b/vendor-1.10.0.tar.gz, sha256: 79c4c7a8b272e36b5610c947d9c28a9ddb9e02439a84529256b73e2fd2d2320e, filename: cosmic-greeter-vendor.tar.gz, destination: ., strip_components: 0}
   - {url: https://src.fedoraproject.org/rpms/cosmic-greeter/raw/cc8fb47213e9831b8366bf71e549adb59f03d883/f/vendor-config-1.10.0.toml, sha256: df5f4b1247cd51b6085fff8b3e7097b2cbeacc18e309fb1020c0478b1759f4de, filename: cosmic-greeter-vendor-config.toml, destination: .cargo/config.toml, extract: false}
   - {url: https://raw.githubusercontent.com/tuna-os/tunaos-packages/0578e2643a88c0bb569dd8de44747161a1d9f816/src/hummingbird/cosmic-greeter/0001-Make-service-a-display-manager.patch, sha256: 83621ca315c46d8ca29a206425e0704d9dd77efa7cadd380faaffa6ba2432fdc, filename: cosmic-greeter-display-manager.patch, destination: patches/cosmic-greeter-display-manager.patch, extract: false}
-  - {url: https://raw.githubusercontent.com/tuna-os/tunaos-packages/0578e2643a88c0bb569dd8de44747161a1d9f816/src/hummingbird/cosmic-greeter/include-greetd.patch, sha256: 6941d90a13c1b2408eaa692a5eff8fc2b1d0d43fa288cc5eff0b8aea477a0e1a, filename: cosmic-greeter-include-greetd.patch, destination: patches/cosmic-greeter-include-greetd.patch, extract: false}
+  # assemble-deb-source-tree.py removes upstream debian/ before rendering
+  # Tideforge's packaging; stage the five greeter unit/pam/sysusers/tmpfiles
+  # payloads under packaging/ from the same epoch-1.10.0 tag so deb and rpm
+  # share one source closure.
+  - {url: https://raw.githubusercontent.com/pop-os/cosmic-greeter/epoch-1.10.0/debian/cosmic-greeter.sysusers, sha256: 1c551bd90458f8490231c52517e55de97a7362d12aa31e0750f2d7f4551e50eb, filename: cosmic-greeter.sysusers, destination: packaging/cosmic-greeter.sysusers, extract: false}
+  - {url: https://raw.githubusercontent.com/pop-os/cosmic-greeter/epoch-1.10.0/debian/cosmic-greeter.tmpfiles, sha256: 286a3ce3f8a0aebf4b96efe9056b7e1bdf185eb4c903c60598978fd00ef4ed7a, filename: cosmic-greeter.tmpfiles, destination: packaging/cosmic-greeter.tmpfiles, extract: false}
+  - {url: https://raw.githubusercontent.com/pop-os/cosmic-greeter/epoch-1.10.0/debian/cosmic-greeter.service, sha256: 475c4043a90388aaf17c57bdefc449c767e2062334e40aa128e78b670f502715, filename: cosmic-greeter.service, destination: packaging/cosmic-greeter.service, extract: false}
+  - {url: https://raw.githubusercontent.com/pop-os/cosmic-greeter/epoch-1.10.0/debian/cosmic-greeter-daemon.service, sha256: 347e4fc3ab251d1ac62eb07837a25b9abc2792cebb7dcaa1cddb78d82b124d59, filename: cosmic-greeter-daemon.service, destination: packaging/cosmic-greeter-daemon.service, extract: false}
+  - {url: https://raw.githubusercontent.com/pop-os/cosmic-greeter/epoch-1.10.0/debian/cosmic-greeter.pam, sha256: 08e1f43267a73fb6f57e58c13332d4d5c9057b3129a528479cc1287712c74ec0, filename: cosmic-greeter.pam, destination: packaging/cosmic-greeter.pam, extract: false}
 build_system: custom
 build:
   environment_by_target:
@@ -21,12 +29,12 @@ build:
       PATH: /opt/tunaos/rust-1.93/bin:/usr/bin:/bin
     alma10-kitten:
       PATH: /opt/tunaos/rust-1.93/bin:/usr/bin:/bin
-  prepare: [patch -p1 < patches/cosmic-greeter-display-manager.patch, patch -p1 < patches/cosmic-greeter-include-greetd.patch]
+  prepare: [patch -d packaging -p2 < patches/cosmic-greeter-display-manager.patch]
   environment: {VERGEN_GIT_SHA: 98df07df93df1cb091c95451f7162dca1a2ae2dd, VERGEN_GIT_COMMIT_DATE: "2026-10-07 21:19:02 +0200"}
   commands: [cargo build --release --all --offline --frozen]
 dependencies:
   build:
-    capabilities: [rust, pam-dev]
+    capabilities: [rust, pkg-config, pam-dev]
     targets:
       el10: [cargo, lld, wayland-devel, clang-devel, libxkbcommon-devel, just, libudev-devel, libinput-devel, libdav1d-devel]
       alma10: [tunaos-rust193 >= 1.93.0, cargo, lld, wayland-devel, clang-devel, libxkbcommon-devel, just, libudev-devel, libinput-devel, libdav1d-devel]
@@ -58,12 +66,12 @@ install:
     - install -Dm0755 target/release/cosmic-greeter-daemon {destdir}/usr/bin/cosmic-greeter-daemon
     - install -Dm0755 cosmic-greeter-start.sh {destdir}/usr/bin/cosmic-greeter-start
     - install -Dm0644 dbus/com.system76.CosmicGreeter.conf {destdir}/usr/share/dbus-1/system.d/com.system76.CosmicGreeter.conf
-    - install -Dm0644 debian/cosmic-greeter.sysusers {destdir}/usr/lib/sysusers.d/cosmic-greeter.conf
-    - install -Dm0644 debian/cosmic-greeter.tmpfiles {destdir}/usr/lib/tmpfiles.d/cosmic-greeter.conf
+    - install -Dm0644 packaging/cosmic-greeter.sysusers {destdir}/usr/lib/sysusers.d/cosmic-greeter.conf
+    - install -Dm0644 packaging/cosmic-greeter.tmpfiles {destdir}/usr/lib/tmpfiles.d/cosmic-greeter.conf
     - install -Dm0644 cosmic-greeter.toml {destdir}/etc/greetd/cosmic-greeter.toml
-    - install -Dm0644 debian/cosmic-greeter.service {destdir}/usr/lib/systemd/system/cosmic-greeter.service
-    - install -Dm0644 debian/cosmic-greeter-daemon.service {destdir}/usr/lib/systemd/system/cosmic-greeter-daemon.service
-    - install -Dm0644 debian/cosmic-greeter.pam {destdir}/etc/pam.d/cosmic-greeter
+    - install -Dm0644 packaging/cosmic-greeter.service {destdir}/usr/lib/systemd/system/cosmic-greeter.service
+    - install -Dm0644 packaging/cosmic-greeter-daemon.service {destdir}/usr/lib/systemd/system/cosmic-greeter-daemon.service
+    - install -Dm0644 packaging/cosmic-greeter.pam {destdir}/etc/pam.d/cosmic-greeter
 verify:
   smoke: "test -x /usr/bin/cosmic-greeter && test -x /usr/bin/cosmic-greeter-daemon && test -x /usr/bin/cosmic-greeter-start"
 targets: [el10, ubuntu, debian, alma10, alma10-kitten]

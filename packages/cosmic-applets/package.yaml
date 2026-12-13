@@ -43,6 +43,7 @@ dependencies:
   build:
     capabilities:
       - rust
+      - pkg-config
       - dbus-dev
       - wayland-dev
       - libinput-dev

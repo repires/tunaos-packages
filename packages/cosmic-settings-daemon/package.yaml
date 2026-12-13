@@ -41,7 +41,7 @@ build:
   commands: [cargo build --release --offline --frozen --bin cosmic-settings-daemon]
 dependencies:
   build:
-    capabilities: [rust, pam-dev]
+    capabilities: [rust, pkg-config, pam-dev]
     targets:
       # The deb Build-Depends list `make` explicitly: unlike the el10 mock
       # buildroot (which carries it), a minimal deb buildroot only installs

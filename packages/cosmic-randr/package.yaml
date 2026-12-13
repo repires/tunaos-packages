@@ -30,7 +30,7 @@ dependencies:
   build:
     # wayland-dev resolves the right -dev name per target (#197); the rust
     # capability already carries cargo.
-    capabilities: [rust, wayland-dev]
+    capabilities: [rust, pkg-config, wayland-dev]
     targets:
       el10: [lld, just]
       alma10: [lld, just]

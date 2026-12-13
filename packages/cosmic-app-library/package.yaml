@@ -43,6 +43,7 @@ dependencies:
   build:
     capabilities:
       - rust
+      - pkg-config
       - wayland-dev
       - libxkbcommon-dev
     targets:

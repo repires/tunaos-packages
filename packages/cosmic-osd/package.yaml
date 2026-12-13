@@ -33,7 +33,7 @@ build:
   commands: ["just polkit-agent-helper-1=/usr/lib/polkit-1/polkit-agent-helper-1 build-release --offline --frozen"]
 dependencies:
   build:
-    capabilities: [rust]
+    capabilities: [rust, pkg-config]
     targets:
       el10: [cargo, clang, clang-devel, just, libinput-devel, libxkbcommon-devel, lld, pipewire-devel, pulseaudio-libs-devel, systemd-devel, wayland-devel]
       alma10: [tunaos-rust193 >= 1.93.0, cargo, clang, clang-devel, just, libinput-devel, libxkbcommon-devel, lld, pipewire-devel, pulseaudio-libs-devel, systemd-devel, wayland-devel]

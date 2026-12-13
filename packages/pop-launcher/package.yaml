@@ -45,6 +45,7 @@ dependencies:
   build:
     capabilities:
       - rust
+      - pkg-config
       - libxkbcommon-dev
     targets:
       el10:

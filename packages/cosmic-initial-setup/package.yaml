@@ -43,6 +43,7 @@ dependencies:
   build:
     capabilities:
       - rust
+      - pkg-config
       - cmake
       - libinput-dev
     targets:
