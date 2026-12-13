@@ -124,6 +124,29 @@ def download_artifact(url: str, token: str) -> bytes:
         return response.read()
 
 
+def produced_by_this_repository(artifact: dict) -> bool:
+    """Whether the run that uploaded this artifact had this repository as its head.
+
+    The action key cannot answer that. It is read from inside the zip, so it
+    is whatever the uploading run wrote, and it is derived from committed
+    inputs, so anyone can compute it. A matching key says which inputs the
+    RPMs CLAIM to come from; it says nothing about who built them.
+
+    That matters because nothing downstream rebuilds a restored package:
+    build-chain.sh skips an NVR that is already in the local repo, and the
+    publisher signs whatever the cell banked. A run whose head is a fork is
+    code nobody with write access has accepted, so its output must not reach
+    that path, however well its key matches.
+
+    The listing carries the answer for every artifact (`workflow_run`), so
+    this costs no request. An artifact that does not say where it came from
+    is refused, not assumed local.
+    """
+    run = artifact.get("workflow_run") or {}
+    repository_id = run.get("repository_id")
+    return repository_id is not None and run.get("head_repository_id") == repository_id
+
+
 def unexpired_partials(repository: str, name: str, token: str) -> list[dict]:
     """Every unexpired artifact with this exact name, newest first.
 
@@ -138,10 +161,20 @@ def unexpired_partials(repository: str, name: str, token: str) -> list[dict]:
     artifact is reachable from any run in the repository.
 
     Newest FIRST, deliberately not newest-only: see the walk in main().
+
+    Repo-wide also means "uploaded by a pull request from a fork": such a run
+    cannot write to the repository, but it can upload an artifact under any
+    name, from workflow files the pull request supplies. Those are dropped
+    here -- see produced_by_this_repository().
     """
     url = f"{API}/repos/{repository}/actions/artifacts?name={name}&per_page=30"
     listing = api_get(url, token)
-    return [a for a in (listing.get("artifacts") or []) if not a.get("expired")]
+    unexpired = [a for a in (listing.get("artifacts") or []) if not a.get("expired")]
+    trusted = [a for a in unexpired if produced_by_this_repository(a)]
+    if len(trusted) != len(unexpired):
+        log(f"ignoring {len(unexpired) - len(trusted)} `{name}` artifact(s) not "
+            "produced by a run of this repository's own branches")
+    return trusted
 
 
 def reusable_outputs(repository: str, names: list[str], token: str) -> list[dict]:
@@ -150,9 +183,10 @@ def reusable_outputs(repository: str, names: list[str], token: str) -> list[dict
     Two artifacts can: the `-partial` an interrupted attempt banks, and the
     plain `<cell-id>` a SUCCESSFUL one uploads. Both contain `artifacts/`
     and, once the success upload carries it, the key that says which inputs
-    produced them -- and the key is the whole basis on which either is
-    accepted, so where the RPMs came from does not matter. A complete
-    attempt is simply a better partial: more packages, same guarantee.
+    produced them -- and between two artifacts of this repository's own runs
+    the key is the whole basis on which either is accepted, so which of the
+    two names the RPMs came from does not matter. A complete attempt is
+    simply a better partial: more packages, same guarantee.
 
     Reading the success artifact is what lets a merge-queue run reuse the
     evidence its own PR already produced. The PR's gate builds the cell and
