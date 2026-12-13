@@ -36,9 +36,14 @@ def main() -> None:
     factory_path = args.factory or (root / "manifests" / "package-factory.yaml")
     consumable: set[str] = set()
     if factory_path.exists():
-        factory = yaml.safe_load(factory_path.read_text())
-        measurement = ((factory.get("targets") or {}).get(args.target) or {}).get("gap_measurement") or {}
-        consumable = {entry["id"] for entry in measurement.get("consumed_indexes") or []}
+        if str(pathlib.Path(__file__).resolve().parent) not in sys.path:
+            sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+        import factory_contract
+
+        contract = factory_contract.load_contract(factory_path)
+        target_contract = contract.targets.get(args.target)
+        if target_contract is not None:
+            consumable = {entry.id for entry in target_contract.verification.consumed_indexes}
     for desktop, definition in data.get("desktops", {}).items():
         if not definition.get("required_packages"):
             fail(f"{desktop} needs required_packages")

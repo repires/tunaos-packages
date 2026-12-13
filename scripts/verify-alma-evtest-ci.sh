@@ -25,14 +25,7 @@ if [[ -n ${ALMA_CACHE_DIR:-} ]]; then
   cache_args=(--cache-dir "$ALMA_CACHE_DIR")
 fi
 out="$PWD/.factory/ci-cpu-${TARGET}"
-image=$(python3 - "$TARGET" <<'PY'
-import sys, yaml
-sys.path.insert(0, 'scripts')
-from target_platform import build_context
-factory = yaml.safe_load(open('manifests/package-factory.yaml'))
-print(build_context(factory['targets'][sys.argv[1]], 'x86_64')['image'])
-PY
-)
+image=$(python3 scripts/factory_contract.py build-context "$TARGET" x86_64 --field image)
 phase_start image-pull
 docker pull "$image"
 export CELL_ID="ci-cpu-${TARGET}" ENGINE=tideforge ARCHITECTURE=x86_64

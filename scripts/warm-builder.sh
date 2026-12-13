@@ -88,6 +88,8 @@ done
 # that made a cache serve output built from the wrong spec.
 if ! _cell_env="$(python3 - "$CELL" << 'PY'
 import sys, shlex, yaml
+sys.path.insert(0, "scripts")
+import factory_contract
 cell_id = sys.argv[1]
 builds = yaml.safe_load(open("manifests/package-builds.yaml"))
 for cell in builds["native_builds"]:
@@ -96,11 +98,9 @@ for cell in builds["native_builds"]:
 else:
     ids = ", ".join(c["id"] for c in builds["native_builds"])
     sys.exit(f"{cell_id} is not a cell. Have: {ids}")
-factory = yaml.safe_load(open("manifests/package-factory.yaml"))
-target = factory["targets"].get(cell["target"], {})
-index = (target.get("published_index") or {}).get(cell["architecture"]) or []
-if isinstance(index, str):
-    index = [index]
+contract = factory_contract.load_contract()
+target = contract.targets.get(cell["target"])
+index = target.verification.urls_for(cell["architecture"]) if target is not None else []
 print(f"MANIFEST={shlex.quote(cell['manifest'])}")
 print(f"MOCK_CONFIG={shlex.quote(cell['mock_config'])}")
 print(f"BUILD_IMAGE={shlex.quote(cell['image'])}")

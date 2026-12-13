@@ -108,7 +108,7 @@ jobs:
           GITHUB_EVENT_INPUTS_TIER: ${{ github.event.inputs.tier }}
         run: |
           set -euo pipefail
-          image=$(python3 -c "import yaml;print(yaml.safe_load(open('manifests/package-factory.yaml'))['targets']['${GITHUB_EVENT_INPUTS_TARGET}']['probe_image'])")
+          image=$(python3 scripts/factory_contract.py field "${GITHUB_EVENT_INPUTS_TARGET}" build probe_image)
           echo "buildroot image: $image"
           args=(--order "order-${GITHUB_EVENT_INPUTS_TARGET}.yml" --image "$image"
                 --out ".factory/backport-${GITHUB_EVENT_INPUTS_TARGET}")

@@ -6,6 +6,7 @@ on:
       - manifests/package-factory.yaml
       - manifests/dependency-trees/**
       - manifests/target-queues/**
+      - scripts/factory_contract.py
       - scripts/validate-package-factory.py
       - scripts/validate-target-queues.py
       - scripts/tideforge.py
@@ -29,6 +30,7 @@ on:
       - manifests/package-factory.yaml
       - manifests/dependency-trees/**
       - manifests/target-queues/**
+      - scripts/factory_contract.py
       - scripts/validate-package-factory.py
       - scripts/validate-target-queues.py
       - scripts/tideforge.py
@@ -107,7 +109,7 @@ jobs:
                 recipe="packages/$package/package.yaml"
                 [[ -f "$recipe" && "$package" != _template ]] && selected["$recipe"]=1
                 ;;
-              manifests/package-factory.yaml|scripts/tideforge.py|scripts/verify-tideforge-source.py|scripts/fetch-tideforge-sources.py|scripts/validate-package-factory.py|packaging/*|.github/workflows/validate-package-factory.yml)
+              manifests/package-factory.yaml|scripts/factory_contract.py|scripts/tideforge.py|scripts/verify-tideforge-source.py|scripts/fetch-tideforge-sources.py|scripts/validate-package-factory.py|packaging/*|.github/workflows/validate-package-factory.yml)
                 common=true
                 ;;
               scripts/compare-official-package.py)

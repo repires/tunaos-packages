@@ -193,7 +193,9 @@ def _cycles_and_waves(nodes: set[str], edges: dict[str, set[str]]):
     return waves, cycles, sorted(remaining)
 
 
-def plan_consumers(contracts: dict, factory: dict, cells: list[dict], provider_catalog: dict | None = None) -> dict:
+def plan_consumers(contracts: dict, factory: dict | object, cells: list[dict], provider_catalog: dict | None = None) -> dict:
+    if hasattr(factory, "as_dict") and not isinstance(factory, dict):
+        factory = factory.as_dict()
     catalog = provider_catalog or {}
     providers = catalog.get("providers", [])
     if not isinstance(catalog.get("measurements", []), list):

@@ -8,10 +8,16 @@ import copy
 import hashlib
 import json
 import re
+import sys
 import tarfile
 from pathlib import Path, PurePosixPath
 
 import yaml
+
+_HERE = Path(__file__).resolve().parent
+if str(_HERE) not in sys.path:
+    sys.path.insert(0, str(_HERE))
+import factory_contract  # noqa: E402
 
 CELLS = {"skipjack": "el10", "albacore": "alma10", "yellowfin": "alma10-kitten"}
 # Candidate-subset platform map (no consumer adapter consulted): mirrors the
@@ -109,7 +115,9 @@ def _stage_impl(
         "inputs_sha256": hashlib.sha256(json_input).hexdigest(),
     }
     recipe = yaml.safe_load(recipe_input)
-    factory = yaml.safe_load(factory_input)
+    factory = factory_contract.load_contract_text(
+        factory_input.decode("utf-8"), source=str(factory_path)
+    )
     inputs = json.loads(json_input)
     require(recipe.get("name") == "tuna-desktop", "wrong recipe")
     sha = inputs.get("source_sha", "")
@@ -225,22 +233,26 @@ def _stage_impl(
     planned = []
     for cell in cells:
         consumer, target, arch = cell["consumer"], cell["target"], cell["arch"]
-        cfg = factory.get("targets", {}).get(target, {})
+        target_contract = factory.targets.get(target)
         require(
-            cfg.get("status") == "supported"
-            and cfg.get("format") == "rpm"
-            and arch in cfg.get("architectures", []),
+            target_contract is not None
+            and target_contract.reporting.status == "supported"
+            and target_contract.build.format == "rpm"
+            and arch in target_contract.build.architectures,
             f"missing supported native target: {target}/{arch} (PR819)",
         )
+        build_view = target_contract.build
+        verif_view = target_contract.verification
         if require_consumer_adapters:
-            adapter = factory.get("consumer_adapters", {}).get(consumer, {})
+            adapter = factory.consumer_adapters.get(consumer)
             require(
-                adapter.get("target") == target
-                and arch in adapter.get("architectures", {}).values(),
+                adapter is not None
+                and adapter.target == target
+                and arch in adapter.architectures.values(),
                 f"wrong consumer adapter: {consumer}/{target}/{arch}",
             )
         image = cell.get("base_image", "")
-        probe = cfg.get("probe_images", {}).get(arch) or cfg.get("probe_image", "")
+        probe = build_view.probe_images.get(arch) or build_view.probe_image
         repository = probe.split("@", 1)[0].rsplit(":", 1)[0]
         require(
             repository and re.fullmatch(re.escape(repository) + r"@sha256:[0-9a-f]{64}", image),
@@ -252,7 +264,7 @@ def _stage_impl(
         )
         if require_consumer_adapters:
             platform = next(
-                (p for p, a in adapter["architectures"].items() if a == arch), None
+                (p for p, a in adapter.architectures.items() if a == arch), None
             )
         else:
             platform = ARCH_PLATFORMS[arch]
@@ -264,20 +276,20 @@ def _stage_impl(
         )
         if require_consumer_adapters:
             require(
-                baseline in adapter.get("cpuBaselines", [])
-                and cfg.get("cpu_baselines", {}).get(arch, baseline) == baseline,
+                baseline in adapter.cpu_baselines
+                and build_view.cpu_baselines.get(arch, baseline) == baseline,
                 f"CPU baseline mismatch: {target}/{arch}",
             )
         else:
             require(
-                cfg.get("cpu_baselines", {}).get(arch, baseline) == baseline,
+                build_view.cpu_baselines.get(arch, baseline) == baseline,
                 f"CPU baseline mismatch: {target}/{arch}",
             )
         caps = recipe.get("dependencies", {}).get("build", {}).get("capabilities", [])
         mapped = []
         for cap in caps:
-            names = factory.get("dependency_catalog", {}).get(cap, {}).get(target)
-            require(isinstance(names, list) and names, f"missing native capability: {target}/{cap}")
+            names = factory.dependency_catalog.get(cap, {}).get(target)
+            require(bool(names), f"missing native capability: {target}/{cap}")
             mapped.extend(names)
         candidate = copy.deepcopy(recipe)
         candidate["targets"] = [target]
@@ -320,8 +332,8 @@ def _stage_impl(
                     "recipe_sha256": hashlib.sha256(recipe_bytes).hexdigest(),
                     "dependency_status": "unmeasured",
                     "native_install_status": "unmeasured",
-                    "build_repositories": cfg.get("build_repositories", []),
-                    "system_repositories": cfg.get("system_repositories", []),
+                    "build_repositories": list(build_view.build_repositories),
+                    "system_repositories": list(verif_view.system_repositories),
                     "cpu_baseline": baseline,
                 },
             )

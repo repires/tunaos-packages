@@ -137,13 +137,15 @@ jobs:
         run: |
           set -euo pipefail
           python3 - "${MATRIX_TARGET}" <<'PY' > /tmp/drift-args
-          import shlex, sys, yaml
+          import shlex, sys
+          sys.path.insert(0, "scripts")
+          import factory_contract
           t = sys.argv[1]
-          gap = yaml.safe_load(open("manifests/package-factory.yaml"))["targets"][t]["gap_measurement"]
-          d = gap["drift"]
-          out = ["--target", t, "--report-json", d["report_json"]]
-          if d.get("build_order"):
-              out += ["--build-order", d["build_order"]]
+          gm = factory_contract.load_contract().target(t).reporting.gap_measurement
+          d = gm.drift
+          out = ["--target", t, "--report-json", d.report_json]
+          if d.build_order:
+              out += ["--build-order", d.build_order]
           print(shlex.join(out))
           PY
           # shellcheck disable=SC2046
@@ -157,10 +159,12 @@ jobs:
         run: |
           set -euo pipefail
           python3 - "$TARGET" <<'PY' > /tmp/summarize.sh
-          import sys, yaml
+          import sys
+          sys.path.insert(0, "scripts")
+          import factory_contract
           t = sys.argv[1]
-          gap = yaml.safe_load(open("manifests/package-factory.yaml"))["targets"][t]["gap_measurement"]
-          bo = gap["drift"].get("build_order")
+          gm = factory_contract.load_contract().target(t).reporting.gap_measurement
+          bo = gm.drift.build_order if gm and gm.drift else ""
           if bo:
               print(f'git diff -U0 "{bo}" | python3 scripts/summarize-gap-drift.py --target "{t}" > /tmp/pr-body.md')
           else:

@@ -322,5 +322,5 @@ def test_the_checker_enables_the_consumed_repo_and_attributes_its_needers():
 
 def test_the_checker_reads_the_contracts_consumed_indexes_by_default():
     text = (ROOT / "scripts" / "check-hummingbird-installability.py").read_text()
-    assert 'target.get("gap_measurement")' in text and "consumed_indexes" in text
+    assert "factory_contract" in text and "consumed_indexes" in text
     assert "--consumed-index" in text

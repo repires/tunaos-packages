@@ -50,12 +50,15 @@ jobs:
           REQUESTED: ${{ inputs.target }}
         run: |
           python3 - << 'EOF' >> "$GITHUB_OUTPUT"
-          import json, os, yaml
-          contract = yaml.safe_load(open("manifests/package-factory.yaml"))
+          import json, os, sys
+          sys.path.insert(0, "scripts")
+          import factory_contract
+          contract = factory_contract.load_contract()
           requested = os.environ.get("REQUESTED", "").strip()
           rows = []
-          for target_id, target in sorted(contract["targets"].items()):
-              drift = (target.get("gap_measurement") or {}).get("drift")
+          for target_id, tc in sorted(contract.targets.items()):
+              gm = tc.reporting.gap_measurement
+              drift = gm.drift.as_dict() if gm and gm.drift else None
               if not drift:
                   continue
               if requested and target_id != requested:
@@ -68,8 +71,7 @@ jobs:
                   "build_order": drift["build_order"],
                   "compare_to": drift.get("compare_to", ""),
                   "report_json": drift["report_json"],
-                  "target_index": target["gap_measurement"]["target_index"]
-                      .replace("$arch", "x86_64").replace("$basearch", "x86_64"),
+                  "target_index": gm.target_index_for("x86_64"),
               })
           if requested and not rows:
               raise SystemExit(f"{requested}: no gap_measurement.drift with mode: exhibit in the contract")

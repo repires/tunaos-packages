@@ -60,8 +60,6 @@ import pathlib
 import re
 import sys
 
-import yaml
-
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SCRIPTS_DIR = str(ROOT / "scripts")
 if SCRIPTS_DIR not in sys.path:
@@ -93,9 +91,24 @@ def arch_of(r2_path: str, override: str | None = None) -> str:
     return m.group(1)
 
 
-def targets_to_check(factory: dict, only: str | None = None) -> list[tuple[str, dict]]:
+def targets_to_check(
+    factory: dict | Any, only: str | None = None
+) -> list[tuple[str, dict]]:
     """Targets declaring both a served prefix and an upstream index."""
     out = []
+    if hasattr(factory, "targets") and not isinstance(factory, dict):
+        for name, tc in factory.targets.items():
+            if only and name != only:
+                continue
+            if tc.publication.r2_path and tc.verification.target_index:
+                out.append((
+                    name,
+                    {
+                        "r2_path": tc.publication.r2_path,
+                        "gap_measurement": {"target_index": tc.verification.target_index},
+                    },
+                ))
+        return out
     for name, target in (factory.get("targets") or {}).items():
         if only and name != only:
             continue
@@ -164,7 +177,8 @@ def main(argv=None) -> int:
     withdrawn_by_target = withdrawn_packages.load(
         args.withdrawn_manifest or withdrawn_packages.DEFAULT_MANIFEST)
 
-    factory = yaml.safe_load((ROOT / "manifests" / "package-factory.yaml").read_text())
+    factory_contract = _load("factory_contract")
+    factory = factory_contract.load_contract(ROOT / "manifests" / "package-factory.yaml")
     selected = targets_to_check(factory, args.target)
     if not selected:
         print("ERROR: no target declares both r2_path and "

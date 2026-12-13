@@ -53,7 +53,10 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-import yaml
+_HERE = Path(__file__).resolve().parent
+if str(_HERE) not in sys.path:
+    sys.path.insert(0, str(_HERE))
+import factory_contract  # noqa: E402
 
 MANIFEST = Path("manifests/package-factory.yaml")
 
@@ -100,9 +103,17 @@ def recorded_revision(report_json: str | os.PathLike) -> str | None:
         return None
 
 
-def drift_targets(manifest: dict) -> list[tuple[str, dict]]:
+def drift_targets(
+    manifest: dict | factory_contract.FactoryContract,
+) -> list[tuple[str, dict]]:
     """(name, gap_measurement) for every target declaring a drift block."""
     out = []
+    if isinstance(manifest, factory_contract.FactoryContract):
+        for name, target in manifest.targets.items():
+            gm = target.reporting.gap_measurement
+            if gm is not None and gm.drift is not None:
+                out.append((name, gm.as_dict()))
+        return out
     for name, spec in (manifest.get("targets") or {}).items():
         if not isinstance(spec, dict):
             continue
@@ -112,7 +123,11 @@ def drift_targets(manifest: dict) -> list[tuple[str, dict]]:
     return out
 
 
-def evaluate(manifest: dict, opener=None, arch: str = PROBE_ARCH) -> list[dict]:
+def evaluate(
+    manifest: dict | factory_contract.FactoryContract,
+    opener=None,
+    arch: str = PROBE_ARCH,
+) -> list[dict]:
     results = []
     for name, gap in drift_targets(manifest):
         index = str(gap.get("target_index", "")).replace("$arch", arch)
@@ -176,8 +191,11 @@ def main() -> int:
                          "of drift (for a deliberate re-measure)")
     args = ap.parse_args()
 
-    with open(args.manifest, encoding="utf-8") as f:
-        manifest = yaml.safe_load(f)
+    try:
+        manifest = factory_contract.load_contract(Path(args.manifest))
+    except factory_contract.ContractError as error:
+        print(f"ERROR: {error}", file=sys.stderr)
+        return 2
 
     results = evaluate(manifest)
     if args.target:

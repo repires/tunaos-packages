@@ -53,6 +53,9 @@ import sys
 import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+import factory_contract  # noqa: E402
 _spec = importlib.util.spec_from_file_location("gap_engine", ROOT / "scripts" / "gap_engine.py")
 gap = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(gap)
@@ -386,12 +389,16 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--fail-on-unresolved", action="store_true")
     args = ap.parse_args(argv)
 
-    factory = yaml.safe_load(args.factory.read_text(encoding="utf-8"))
-    target = factory["targets"][args.target]
+    contract = factory_contract.load_contract(args.factory)
+    target_contract = contract.target(args.target)
+    verification = target_contract.verification
     catalog = yaml.safe_load(args.catalog.read_text(encoding="utf-8"))
-    target_url = (args.target_index or target["gap_measurement"]["target_index"])
+    target_url = args.target_index or verification.target_index
     target_url = target_url.replace("$arch", args.arch).replace("$basearch", args.arch)
-    published_url = args.published_index or target["published_index"][args.arch]
+    urls = verification.urls_for(args.arch)
+    published_url = args.published_index or (urls[0] if urls else "")
+    if not published_url:
+        raise SystemExit(f"{args.target}: no published_index for {args.arch}")
 
     target_blob, target_prov = gap.primary_of(target_url, args.cache)
     published_blob, published_prov = gap.primary_of(published_url, args.cache)
@@ -401,7 +408,7 @@ def main(argv: list[str] | None = None) -> int:
         measurement = {"consumed_indexes": [
             {"id": f"consumed-{i}", "index": url} for i, url in enumerate(args.consumed_indexes)]}
     else:
-        measurement = target.get("gap_measurement") or {}
+        measurement = {"consumed_indexes": [item.as_dict() for item in verification.consumed_indexes]}
     consumed_meta = gap.consumed_indexes(measurement, args.arch, args.cache)
     consumed = [gap.parse_primary(gap.primary_of(
         c["baseurl"], args.cache, args.arch)[0]) for c in consumed_meta]

@@ -38,6 +38,9 @@ import sys
 import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+import factory_contract  # noqa: E402
 
 STATUS_JSON = ROOT / "docs" / "factory-status.json"
 CONTRACT = ROOT / "manifests" / "package-factory.yaml"
@@ -211,10 +214,20 @@ def bar(built: int, needed: int) -> str:
     )
 
 
-def coverage_rows(status: dict, contract: dict | None = None) -> list[dict]:
+def _targets_map(contract: dict | factory_contract.FactoryContract | None) -> dict[str, dict]:
+    if contract is None:
+        return {}
+    if isinstance(contract, factory_contract.FactoryContract):
+        return {name: tc.reporting.as_dict() for name, tc in contract.targets.items()}
+    return contract.get("targets") or {}
+
+
+def coverage_rows(
+    status: dict, contract: dict | factory_contract.FactoryContract | None = None
+) -> list[dict]:
     """One row per measured target x architecture, in a stable order."""
     formats = {t: (c or {}).get("format", "rpm")
-               for t, c in ((contract or {}).get("targets") or {}).items()}
+               for t, c in _targets_map(contract).items()}
     rows = []
     trend_rows = (status.get("trend") or {}).get("rows") or {}
     for target in sorted(status.get("targets") or {}):
@@ -234,9 +247,13 @@ def coverage_rows(status: dict, contract: dict | None = None) -> list[dict]:
     return rows
 
 
-def render_hero(status: dict, contract: dict, rows: list[dict],
-                now: dt.datetime) -> str:
-    declared = len(contract.get("targets") or {})
+def render_hero(
+    status: dict,
+    contract: dict | factory_contract.FactoryContract,
+    rows: list[dict],
+    now: dt.datetime,
+) -> str:
+    declared = len(_targets_map(contract))
     measured = len({r["target"] for r in rows})
     built = sum(r["built"] for r in rows)
     needed = sum(r["needed"] for r in rows)
@@ -388,9 +405,17 @@ def render_desktop(status: dict) -> str:
             f'{"".join(blocks)}</section>')
 
 
-def render_config(contract: dict, cells: dict) -> str:
+def render_config(
+    contract: dict | factory_contract.FactoryContract, cells: dict
+) -> str:
     rows = []
-    for name, target in sorted((contract.get("targets") or {}).items()):
+    if isinstance(contract, factory_contract.FactoryContract):
+        target_items = sorted(
+            (name, tc.reporting.as_dict()) for name, tc in contract.targets.items()
+        )
+    else:
+        target_items = sorted((contract.get("targets") or {}).items())
+    for name, target in target_items:
         status_name = target.get("status", "unknown")
         state = {"supported": "good"}.get(
             status_name.split()[0] if status_name else "", "muted")
@@ -611,7 +636,9 @@ def repo_freshness(contents: dict, now: dt.datetime) -> tuple[int, str]:
     return age, f"{when} &mdash; {age} day{'' if age == 1 else 's'} ago."
 
 
-def render_missing_indexes(contents: dict, contract: dict) -> str:
+def render_missing_indexes(
+    contents: dict, contract: dict | factory_contract.FactoryContract
+) -> str:
     """Declared targets this listing cannot show, and why.
 
     Absence is the one thing a browser must never render as nothing. On
@@ -620,13 +647,13 @@ def render_missing_indexes(contents: dict, contract: dict) -> str:
     still undeclared -- so the page showed five targets and implied that was
     all of them. A gap is a finding; it gets a row."""
     shown = {row["target"] for row in contents.get("indexes", [])}
-    missing = [t for t in sorted(contract.get("targets") or {})
-               if t not in shown]
+    targets = _targets_map(contract)
+    missing = [t for t in sorted(targets) if t not in shown]
     if not missing:
         return ""
     items = "".join(
         f"<li><strong>{esc(t)}</strong> <span class=\"dim\">"
-        f"{esc((contract['targets'][t] or {}).get('format', 'rpm'))}</span>"
+        f"{esc((targets[t] or {}).get('format', 'rpm'))}</span>"
         "</li>" for t in missing)
     return (
         "<h2>Declared, but not listed here</h2>"
@@ -880,13 +907,14 @@ def main(argv: list[str] | None = None) -> int:
     contents = (load(args.repo_contents)
                 if args.repo_contents and args.repo_contents.is_file()
                 else None)
-    page = render(load(args.status), load(args.contract), load(args.cells),
+    contract = factory_contract.load_contract(args.contract)
+    page = render(load(args.status), contract, load(args.cells),
                   now, contents)
 
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "index.html").write_text(page, encoding="utf-8")
     if contents is not None:
-        written = write_browser(contents, load(args.contract), args.out, now)
+        written = write_browser(contents, contract, args.out, now)
         print(f"wrote {written} package-browser pages")
     # Pages runs Jekyll over the artifact unless told not to, and Jekyll
     # silently drops files beginning with an underscore.

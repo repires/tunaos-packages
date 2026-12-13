@@ -334,7 +334,7 @@ jobs:
         run: |
           set -euo pipefail
           pip install -q -r requirements-publish.txt
-          pin=$(python3 -c 'import yaml; print(yaml.safe_load(open("manifests/package-factory.yaml"))["targets"]["hummingbird"]["gap_measurement"]["consumed_indexes"][0]["index"])')
+          pin=$(python3 scripts/factory_contract.py consumed-index hummingbird utah-packages)
           echo "utah pin: $pin arch: $UTAH_ARCH"
           args=(--ref "$pin" --arch "$UTAH_ARCH" --out /tmp/utah-root --cache-dir /tmp/oci-cache)
           [ "$ALLOW_EMPTY" = "true" ] && args+=(--allow-empty)

@@ -48,16 +48,19 @@ fi
 # builds from; published_index is what images read; consumed_indexes are
 # oci://…@sha256 references materialised below.
 read_contract() {
-	python3 - "$FACTORY" "$ARCH" <<'PY'
-import sys, yaml
-factory, arch = yaml.safe_load(open(sys.argv[1])), sys.argv[2]
-t = factory["targets"]["hummingbird"]
-m = t["gap_measurement"]
-print("PROBE_IMAGE=" + t["probe_image"])
-print("TARGET_INDEX=" + m["target_index"].replace("$arch", arch).replace("$basearch", arch))
-print("PUBLISHED_INDEX=" + t["published_index"][arch])
-for c in m.get("consumed_indexes") or []:
-    print(f"CONSUMED {c['id']} {c['index']}")
+	python3 - "$ROOT" "$FACTORY" "$ARCH" <<'PY'
+import pathlib, sys
+sys.path.insert(0, sys.argv[1] + "/scripts")
+import factory_contract
+contract = factory_contract.load_contract(pathlib.Path(sys.argv[2]))
+arch = sys.argv[3]
+verif = contract.target("hummingbird").verification
+urls = verif.urls_for(arch)  # published_index for arch
+print("PROBE_IMAGE=" + verif.probe_image)
+print("TARGET_INDEX=" + verif.target_index_for(arch))
+print("PUBLISHED_INDEX=" + (urls[0] if urls else ""))
+for c in verif.consumed_indexes:
+    print(f"CONSUMED {c.id} {c.index}")
 PY
 }
 

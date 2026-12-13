@@ -6,12 +6,15 @@ import argparse
 import importlib.util
 import json
 import subprocess
+import sys
 from pathlib import Path
 
-import yaml
-
 ROOT = Path(__file__).resolve().parents[1]
-FACTORY = ROOT / "manifests" / "package-factory.yaml"
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+import factory_contract  # noqa: E402
+
+FACTORY = factory_contract.FACTORY
 SPEC = importlib.util.spec_from_file_location("tideforge", ROOT / "scripts" / "tideforge.py")
 assert SPEC and SPEC.loader
 tideforge = importlib.util.module_from_spec(SPEC)
@@ -73,8 +76,8 @@ done""",
 }
 
 
-def load_factory() -> dict:
-    return yaml.safe_load(FACTORY.read_text())
+def load_factory() -> factory_contract.FactoryContract:
+    return factory_contract.load_contract(FACTORY)
 
 
 QUERY_SCRIPTS["alma10"] = QUERY_SCRIPTS["el10"]
@@ -154,11 +157,10 @@ def main() -> None:
     failed = False
     for target in targets:
         packages = native_dependencies(recipe, target)
-        target_data = factory["targets"][target]
-        from target_platform import build_context
-        architecture = {"x86_64": "amd64", "aarch64": "arm64"}.get(args.architecture) if target_data["format"] == "deb" else args.architecture
-        image = build_context(target_data, architecture)["image"]
-        repositories = target_data.get("build_repositories", [])
+        build_view = factory.target(target).build
+        architecture = {"x86_64": "amd64", "aarch64": "arm64"}.get(args.architecture) if build_view.format == "deb" else args.architecture
+        image = build_view.context_for(architecture)["image"]
+        repositories = list(build_view.build_repositories)
         if args.dry_run:
             report[target] = {"image": image, "dependencies": packages, "status": "not-run"}
             continue

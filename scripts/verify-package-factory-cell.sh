@@ -13,13 +13,7 @@ test -d "$artifacts"
 # packages fail the gate on deps the image serves fine — run 32382594650
 # failed every cosmic el10 cell on EPEL-served gnome-icon-theme/libdav1d.so.7.
 # Empty for targets that declare none; only the dnf paths consume it today.
-system_repos="$(python3 - "${TARGET:-}" <<'PY'
-import pathlib, sys, yaml
-d = yaml.safe_load(pathlib.Path("manifests/package-factory.yaml").read_text()) or {}
-t = d.get("targets", {}).get(sys.argv[1]) or {}
-print(" ".join(t.get("system_repositories") or []))
-PY
-)"
+system_repos="$(python3 scripts/factory_contract.py field "${TARGET:-}" verification system_repositories --join --allow-missing)"
 
 # The target contract's `published_index` (served read URL, distinct from
 # `r2_path`) is added as a lower-priority repo so the local cell artifacts win

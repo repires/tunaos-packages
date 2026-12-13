@@ -180,7 +180,7 @@ def main() -> int:
     args = parser.parse_args()
 
     gap = load_gap()
-    factory = yaml.safe_load(args.factory.read_text())
+    factory = gap.factory_contract.load_contract(args.factory)
     measurement = gap.target_measurement(factory, args.target)
     manifest = args.manifest or pathlib.Path(
         f"build-order-{args.target}-desktops.yml")

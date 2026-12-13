@@ -8,11 +8,12 @@ meta="$out/candidate-meta"
 repo="$out/candidate"
 mkdir -p "$out"
 python3 - "$out/cell.json" <<'PY'
-import json, pathlib, yaml, sys
-factory = yaml.safe_load(pathlib.Path('manifests/package-factory.yaml').read_text())
-target = factory['targets']['alma10']
-cell = {'id': 'ci-alma-resume', 'target': 'alma10', 'platform': target['platforms']['x86_64'],
-        'cpu_baseline': target['cpu_baselines']['x86_64'], 'verify_image': target['probe_images']['x86_64'],
+import json, pathlib, sys
+sys.path.insert(0, 'scripts')
+import factory_contract
+ctx = factory_contract.load_contract().target('alma10').build.context_for('x86_64')
+cell = {'id': 'ci-alma-resume', 'target': 'alma10', 'platform': ctx['platform'],
+        'cpu_baseline': ctx['cpu_baseline'], 'verify_image': ctx['image'],
         'signer_workflow': '.github/workflows/alma-candidate-resume-ci.yml'}
 pathlib.Path(sys.argv[1]).write_text(json.dumps(cell, sort_keys=True))
 PY

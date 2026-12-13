@@ -48,12 +48,17 @@ from __future__ import annotations
 import dataclasses
 import pathlib
 import re
+import sys
 import typing
 
 import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-FACTORY = ROOT / "manifests" / "package-factory.yaml"
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+import factory_contract  # noqa: E402
+
+FACTORY = factory_contract.FACTORY
 BUILDS = ROOT / "manifests" / "package-builds.yaml"
 
 
@@ -196,7 +201,9 @@ def _cells_for(target: str, desktop: str, release: str,
     return series_match or family_match
 
 
-def _served_index(contract: dict, arches: typing.Iterable[str]) -> dict:
+def _served_index(
+    contract: dict | factory_contract.ReportingView, arches: typing.Iterable[str]
+) -> dict:
     """Per-arch served read URL, from the same field factory-status reads.
 
     A missing arch is reported as None rather than dropped: an absent index
@@ -204,6 +211,8 @@ def _served_index(contract: dict, arches: typing.Iterable[str]) -> dict:
     that silently skipped it would report "nothing served" as "nothing
     needed" -- the shape published_index's own tests exist to catch.
     """
+    if isinstance(contract, factory_contract.ReportingView):
+        return {arch: contract.urls_for(arch) for arch in arches}
     declared = contract.get("published_index") or {}
     out = {}
     for arch in arches:
@@ -326,19 +335,21 @@ def _decisions(track: str) -> tuple[Declaration, ...]:
 def resolve(request: str, factory_path: pathlib.Path = FACTORY,
             builds_path: pathlib.Path = BUILDS) -> Plan:
     desktop, asked_release, target = parse(request)
-    factory = _load(factory_path)
-    targets = factory.get("targets") or {}
-    if target not in targets:
+    try:
+        factory = factory_contract.load_contract(factory_path)
+    except factory_contract.ContractError as error:
+        raise RequestError(str(error)) from error
+    if target not in factory.targets:
         raise RequestError(
             f"{target}: not a target in {factory_path.name}. "
-            f"Declared targets: {', '.join(sorted(targets))}."
+            f"Declared targets: {', '.join(sorted(factory.targets))}."
         )
-    contract = targets[target]
+    contract = factory.targets[target].reporting
     notes: list[str] = []
 
-    measurement = contract.get("gap_measurement") or {}
+    measurement = contract.gap_measurement
     unmeasurable = ""
-    if not measurement:
+    if measurement is None:
         unmeasurable = (
             f"{target} declares no gap_measurement, so its build order is "
             "curated by hand and cannot be regenerated from the live indexes. "
@@ -347,11 +358,11 @@ def resolve(request: str, factory_path: pathlib.Path = FACTORY,
             "target answerable to a request."
         )
 
-    roots_manifest = measurement.get("roots_manifest", "")
-    drift = measurement.get("drift") or {}
-    build_order = drift.get("build_order", "")
-    report_json = drift.get("report_json", "")
-    drift_mode = drift.get("mode", "")
+    roots_manifest = measurement.roots_manifest if measurement is not None else ""
+    drift = measurement.drift if measurement is not None else None
+    build_order = drift.build_order if drift is not None else ""
+    report_json = drift.report_json if drift is not None else ""
+    drift_mode = drift.mode if drift is not None else ""
 
     roots: tuple[str, ...] = ()
     source_paths: tuple[str, ...] = ()
@@ -411,7 +422,7 @@ def resolve(request: str, factory_path: pathlib.Path = FACTORY,
     arches = tuple(
         dict.fromkeys(
             [cell["architecture"] for cell in cells]
-            or list(contract.get("architectures") or [])
+            or list(contract.architectures)
         )
     )
     if not cells:

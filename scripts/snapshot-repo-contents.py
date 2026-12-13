@@ -42,14 +42,16 @@ import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
+import factory_contract  # noqa: E402
 import repo_index  # noqa: E402
-import yaml  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-CONTRACT = ROOT / "manifests" / "package-factory.yaml"
+CONTRACT = factory_contract.FACTORY
 
 
-def indexes(contract: dict, only: str | None) -> list[dict]:
+def indexes(
+    contract: dict | factory_contract.FactoryContract, only: str | None
+) -> list[dict]:
     """Every (target, arch, url) the contract says is served.
 
     One arch can declare more than one index -- el10 x86_64 has two, because
@@ -57,7 +59,22 @@ def indexes(contract: dict, only: str | None) -> list[dict]:
     index rows, not a dict keyed by arch.
     """
     rows: dict[tuple[str, str], dict] = {}
-    for target, spec in sorted(contract.get("targets", {}).items()):
+    if isinstance(contract, factory_contract.FactoryContract):
+        target_items = sorted(
+            (
+                name,
+                {
+                    "format": tc.reporting.format,
+                    "published_index": {
+                        k: list(v) for k, v in tc.reporting.published_index.items()
+                    },
+                },
+            )
+            for name, tc in contract.targets.items()
+        )
+    else:
+        target_items = sorted(contract.get("targets", {}).items())
+    for target, spec in target_items:
         if only and target != only:
             continue
         published = spec.get("published_index") or {}
@@ -150,8 +167,7 @@ def main(argv: list[str] | None = None) -> int:
                     help="override the generated timestamp (tests)")
     args = ap.parse_args(argv)
 
-    contract = yaml.safe_load(
-        pathlib.Path(args.contract).read_text(encoding="utf-8"))
+    contract = factory_contract.load_contract(pathlib.Path(args.contract))
     now = args.now or dt.datetime.now(dt.UTC).strftime(
         "%Y-%m-%dT%H:%M:%SZ")
 

@@ -73,6 +73,7 @@ from module_loader import load_script  # noqa: E402
 # is the point of RFC 011.
 mhg = load_script("mhg", "gap_engine.py")
 
+import factory_contract  # noqa: E402
 import gentoo_binhost  # noqa: E402
 import published_index as pubidx  # noqa: E402  (needs the path above)
 
@@ -221,7 +222,23 @@ def measure(
         if repro:
             report["reproducibility"] = repro
     entries = catalog["packages"]
-    for target_id, target in factory["targets"].items():
+    target_items = (
+        {
+            tid: {
+                "format": tc.reporting.format,
+                "published_index": {k: list(v) for k, v in tc.reporting.published_index.items()},
+                "gap_measurement": (
+                    tc.reporting.gap_measurement.as_dict()
+                    if tc.reporting.gap_measurement is not None
+                    else None
+                ),
+            }
+            for tid, tc in factory.targets.items()
+        }
+        if isinstance(factory, factory_contract.FactoryContract)
+        else factory["targets"]
+    )
+    for target_id, target in target_items.items():
         # set(): the same package can be catalogued by several families for
         # one target (e.g. cosmic-* by both the el10 COPR-replacement and
         # tideforge families); the question here is per NAME, not per entry.
@@ -408,7 +425,21 @@ def measure_desktop_coverage(report: dict, factory: dict,
     quietly grows one target's private reporting.
     """
     coverage: dict[str, dict] = {}
-    for target_id, target in sorted(factory["targets"].items()):
+    target_items = (
+        {
+            tid: {
+                "gap_measurement": (
+                    tc.reporting.gap_measurement.as_dict()
+                    if tc.reporting.gap_measurement is not None
+                    else None
+                )
+            }
+            for tid, tc in factory.targets.items()
+        }
+        if isinstance(factory, factory_contract.FactoryContract)
+        else factory["targets"]
+    )
+    for target_id, target in sorted(target_items.items()):
         roots_manifest = (target.get("gap_measurement") or {}).get(
             "roots_manifest")
         measured = report["targets"].get(target_id)
@@ -617,30 +648,30 @@ def main() -> None:
     args = parser.parse_args()
 
     catalog = load_yaml(args.catalog)
-    factory = load_yaml(args.factory)
+    factory = factory_contract.load_contract(args.factory)
 
     if args.check_structure:
-        measured = [t for t, spec in factory["targets"].items()
-                    if spec.get("published_index")]
+        measured = [
+            t for t, tc in factory.targets.items() if tc.reporting.published_index
+        ]
         for target_id in measured:
-            spec = factory["targets"][target_id]
-            if spec.get("format") not in ("rpm", "deb", "gpkg"):
+            rep = factory.targets[target_id].reporting
+            if rep.format not in ("rpm", "deb", "gpkg"):
                 raise SystemExit(
                     f"{target_id}: published_index declared for a format "
                     "this tool cannot read yet"
                 )
-            for arch, declared in spec["published_index"].items():
-                if arch not in spec.get("architectures", []):
+            for arch, urls in rep.published_index.items():
+                if arch not in rep.architectures:
                     raise SystemExit(
                         f"{target_id}: published_index arch {arch} is not in "
                         "the target's declared architectures"
                     )
-                resolved = pubidx.normalise(declared)
-                if not resolved:
+                if not urls:
                     raise SystemExit(
                         f"{target_id}/{arch}: published_index declared but empty"
                     )
-                for url in resolved:
+                for url in urls:
                     if not url.startswith(("https://", "file://")):
                         raise SystemExit(f"{target_id}/{arch}: unsupported URL {url}")
         if not measured:

@@ -21,7 +21,11 @@ import time
 from pathlib import Path
 
 import yaml
-from target_platform import build_context
+
+_HERE = Path(__file__).resolve().parent
+if str(_HERE) not in sys.path:
+    sys.path.insert(0, str(_HERE))
+import factory_contract  # noqa: E402
 
 DIGEST = re.compile(r'sha256:[0-9a-f]{64}\Z')
 SHA = re.compile(r'[0-9a-f]{40}\Z')
@@ -51,9 +55,14 @@ def strict_json(path):
 def expressions(recipe, phase, target, factory):
     section = (recipe.get('dependencies') or {}).get(phase) or {}
     result = list(section.get('common') or []) + list((section.get('targets') or {}).get(target) or [])
+    catalog = (
+        factory.dependency_catalog
+        if isinstance(factory, factory_contract.FactoryContract)
+        else factory.get('dependency_catalog', {})
+    )
     for capability in section.get('capabilities') or []:
-        mapped = factory.get('dependency_catalog', {}).get(capability, {}).get(target)
-        if not isinstance(mapped, list) or not mapped:
+        mapped = catalog.get(capability, {}).get(target)
+        if not isinstance(mapped, (list, tuple)) or not mapped:
             raise ValueError('unresolved capability: ' + capability)
         result.extend(mapped)
     if any(not isinstance(item, str) or not item or any(ord(char) < 32 for char in item) for item in result):
@@ -158,8 +167,8 @@ def plan(root, target, architecture, source_revision, action_key, packages):
             or any(not isinstance(name, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9+_.-]*', name) for name in packages)
             or len(packages) != len(set(packages))):
         raise ValueError('nonempty unique package queue required')
-    factory = yaml.safe_load((root / 'manifests/package-factory.yaml').read_text())
-    context = build_context(factory['targets'][target], architecture)
+    factory = factory_contract.load_contract(root / 'manifests/package-factory.yaml')
+    context = factory.target(target).build.context_for(architecture)
     recipes = {}
     providers = {}
     authored = set()
