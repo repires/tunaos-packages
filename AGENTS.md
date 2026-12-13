@@ -92,7 +92,6 @@ src/gnome-49/ specs + .copr/build-order-gnome49.yml
 | `manifests/package-builds.yaml` | Declares the `gnome49-el10-x86_64` cell: manifest, Mock config, source paths (`src/gnome-49/`, `src/deps/`) and `r2_path` |
 | `.github/workflows/package-factory.yml` | Builds the cell when a PR or push to `main` touches its source paths, and in the weekly Sunday run of every build-chain family. Manual dispatch takes `cell: gnome49-el10-x86_64` or `selector: family=gnome49` |
 | `.github/workflows/publish-build-chain-rpms.yml` | `workflow_dispatch` only: a human names the cells (`cells: gnome49-el10-x86_64`). Signs, syncs to R2, then its `verify` job installs from the served index (`scripts/verify-published-wave.py`) |
-| `scripts/watch-pipeline.sh` | Still targets the retired `build-gnome49-*` workflows and a `gnome-49-pipeline` branch that no longer exists; do not use it until it is fixed (#996) |
 | `contrib/install-gnome49.sh` | User install script — `gpgcheck=1`, hardcoded baseurl (no `$releasever` expansion, GNOME 49 targets one EL10 stream) |
 | `renovate.json` | Has no rule for `src/gnome-49/` specs, so GNOME 49 `Version:` bumps are manual |
 | `SRPM-CHANGES.md` | Log of every manual spec/source modification (PAM fixes, Rust vendoring, dependency injections) |

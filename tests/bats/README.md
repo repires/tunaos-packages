@@ -29,4 +29,3 @@ bats tests/bats/test_build_chain.bats
 | test_install_gnome49.bats | contrib/install-gnome49.sh |
 | test_install_repo.bats | contrib/install.sh |
 | test_tuna_os_repo.bats | contrib/tuna-os.repo |
-| test_watch_pipeline.bats | scripts/watch-pipeline.sh |
