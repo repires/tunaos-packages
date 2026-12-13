@@ -289,3 +289,13 @@ def test_recipe_architecture_admission_keeps_other_recipes_and_targets(tmp_path)
         ("demo", "arch", "x86_64"), ("demo", "arch", "aarch64"),
         ("gdm", "arch", "x86_64"), ("gdm", "debian", "amd64"),
     ]
+
+
+def test_native_input_inventory_covers_the_scripts_the_chain_runs():
+    assert planner.touches_native_inputs({"scripts/parse-build-order.py"})
+    assert planner.touches_native_inputs({"scripts/extract-buildroot-manifest.py"})
+
+
+def test_distgit_importer_remains_scoped_to_cells_that_declare_it():
+    assert not planner.touches_native_inputs({"scripts/import-fedora-distgit.py"})
+    assert planner.build_chain_inputs.touches_distgit({"scripts/import-fedora-distgit.py"})

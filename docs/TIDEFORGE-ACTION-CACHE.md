@@ -11,6 +11,13 @@ Debian assembler does not invalidate RPM, Arch, or openSUSE actions. The engine
 resolves every build image to an `image@sha256` digest before it generates the
 key.
 
+Native build-chain cells use `scripts/build_chain_inputs.py` as the one
+inventory of the scripts they execute. The planner and the action key read the
+same inventory. It includes `scripts/parse-build-order.py` and
+`scripts/extract-buildroot-manifest.py`, which the chain and its repository
+backend invoke. The inventory scopes dist-git and signed-candidate helpers to
+the cells that run them. Backend modules come from `scripts/lib/build-chain/`.
+
 An ActionResult records the action key and each artifact's safe basename,
 byte size, and SHA-256. Restore verifies the requested key, schema, unique safe
 filenames, sizes, and hashes before a result may skip compilation. Lint,

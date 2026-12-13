@@ -117,7 +117,10 @@ def cache_fixture(tmp_path):
     scripts = tmp_path / 'scripts'
     scripts.mkdir()
     for name in ['tideforge.py', 'factory_contract.py', 'assemble-deb-source-tree.py', 'build-chain.sh',
-                 'run-package-factory-cell.sh', 'fetch-tideforge-sources.py', 'import-fedora-distgit.py']:
+                 'run-package-factory-cell.sh', 'fetch-tideforge-sources.py', 'import-fedora-distgit.py',
+                 'parse-build-order.py', 'extract-buildroot-manifest.py', 'candidate-rpm-repository.py',
+                 'alma-rpmbuild-guard.py', 'alma-candidate-snapshot.py', 'alma-candidate-resume.py',
+                 'github_api.py']:
         (scripts / name).write_text('# fake boundary\n')
     manifest = tmp_path / 'factory.yaml'
     manifest.write_text(yaml.safe_dump(factory()))

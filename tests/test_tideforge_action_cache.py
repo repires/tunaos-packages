@@ -31,8 +31,18 @@ def fixture(tmp_path: pathlib.Path, **overrides) -> argparse.Namespace:
         "run-package-factory-cell.sh",
         "fetch-tideforge-sources.py",
         "import-fedora-distgit.py",
+        "build_chain_inputs.py",
     ):
         (scripts / name).write_text(f"# {name}\n", encoding="utf-8")
+    for relative in sorted(
+        cache.build_chain_inputs.COMMON_INPUTS
+        | cache.build_chain_inputs.ALMA_INPUTS
+        | cache.build_chain_inputs.DISTGIT_INPUTS
+    ):
+        path = tmp_path / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if not path.exists():
+            path.write_text(f"# {relative}\n", encoding="utf-8")
     factory = tmp_path / "factory.yaml"
     factory.write_text(
         "targets:\n"
@@ -261,3 +271,96 @@ def test_native_release_contract_hashes_only_selected_track_and_target(tmp_path)
     assert cache.action_key(cache.native_action_inputs(args)) == before
     tree.write_text(tree.read_text().replace("series: '50'", "series: '50.1'"))
     assert cache.action_key(cache.native_action_inputs(args)) != before
+
+
+@pytest.mark.parametrize(
+    "script",
+    ["scripts/parse-build-order.py", "scripts/extract-buildroot-manifest.py"],
+)
+def test_native_key_changes_when_a_build_chain_runtime_script_changes(tmp_path, script):
+    base = fixture(tmp_path)
+    lib = tmp_path / "scripts" / "lib" / "build-chain"
+    lib.mkdir(parents=True)
+    for name in ("podman.sh", "mock.sh", "native.sh", "repo.sh", "sources.sh"):
+        (lib / name).write_text(f"# {name}\n", encoding="utf-8")
+    manifest = tmp_path / "order.yml"
+    manifest.write_text("tiers: []\n")
+    source = tmp_path / "src"
+    source.mkdir()
+    args = argparse.Namespace(
+        root=base.root, factory=base.factory, identity="native",
+        manifest=str(manifest), input=[str(source)], target="fedora",
+        arch="x86_64", image=base.image, source_date_epoch=base.source_date_epoch,
+        dependency_tree="", target_queue="", track="stable", series="",
+    )
+    inputs = cache.native_action_inputs(args)
+    assert script in inputs["renderer_inputs"]
+    before = cache.action_key(inputs)
+    (tmp_path / script).write_text("# changed\n", encoding="utf-8")
+    assert cache.action_key(cache.native_action_inputs(args)) != before
+
+
+def test_native_key_uses_the_same_inventory_as_the_planner(tmp_path):
+    import importlib.util
+
+    planner_spec = importlib.util.spec_from_file_location(
+        "planner", ROOT / "scripts" / "plan-package-factory.py"
+    )
+    planner = importlib.util.module_from_spec(planner_spec)
+    planner_spec.loader.exec_module(planner)
+    assert planner.NATIVE_INPUTS == (
+        planner.build_chain_inputs.COMMON_INPUTS | planner.build_chain_inputs.ALMA_INPUTS
+    )
+    assert planner.DISTGIT_INPUTS == planner.build_chain_inputs.DISTGIT_INPUTS
+
+    base = fixture(tmp_path)
+    lib = tmp_path / "scripts" / "lib" / "build-chain"
+    lib.mkdir(parents=True)
+    for name in ("podman.sh", "mock.sh", "native.sh", "repo.sh", "sources.sh"):
+        (lib / name).write_text(f"# {name}\n", encoding="utf-8")
+    manifest = tmp_path / "order.yml"
+    manifest.write_text("tiers: []\n")
+    source = tmp_path / "src"
+    source.mkdir()
+    args = argparse.Namespace(
+        root=base.root, factory=base.factory, identity="native",
+        manifest=str(manifest), input=[str(source)], target="fedora",
+        arch="x86_64", image=base.image, source_date_epoch=base.source_date_epoch,
+        dependency_tree="", target_queue="", track="stable", series="",
+    )
+    expected = (
+        set(planner.build_chain_inputs.COMMON_INPUTS)
+        | {f"scripts/lib/build-chain/{name}" for name in
+           ("podman.sh", "mock.sh", "native.sh", "repo.sh", "sources.sh")}
+    )
+    assert set(cache.native_action_inputs(args)["renderer_inputs"]) == expected
+
+
+def test_native_key_scopes_alma_helpers_to_alma_targets(tmp_path):
+    base = fixture(tmp_path)
+    lib = tmp_path / "scripts" / "lib" / "build-chain"
+    lib.mkdir(parents=True)
+    for name in ("podman.sh", "mock.sh", "native.sh", "repo.sh", "sources.sh"):
+        (lib / name).write_text(f"# {name}\n", encoding="utf-8")
+    manifest = tmp_path / "order.yml"
+    manifest.write_text("tiers: []\n")
+    source = tmp_path / "src"
+    source.mkdir()
+    factory = pathlib.Path(base.factory)
+    factory.write_text(
+        "targets:\n"
+        "  fedora: {format: rpm, architectures: [x86_64]}\n"
+        "  alma10: {format: rpm, architectures: [x86_64]}\n",
+        encoding="utf-8",
+    )
+    args = argparse.Namespace(
+        root=base.root, factory=base.factory, identity="native",
+        manifest=str(manifest), input=[str(source)], target="fedora",
+        arch="x86_64", image=base.image, source_date_epoch=base.source_date_epoch,
+        dependency_tree="", target_queue="", track="stable", series="",
+    )
+    plain = cache.native_action_inputs(args)
+    alma = cache.native_action_inputs(argparse.Namespace(**{**vars(args), "target": "alma10"}))
+    helper = "scripts/candidate-rpm-repository.py"
+    assert helper not in plain["renderer_inputs"]
+    assert helper in alma["renderer_inputs"]

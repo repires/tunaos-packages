@@ -16,6 +16,7 @@ from typing import Any
 import yaml
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import build_chain_inputs  # noqa: E402  (needs the path above)
 import consumer_contract
 import factory_contract  # noqa: E402  (needs the path above)
 
@@ -227,6 +228,7 @@ def native_action_inputs(args: argparse.Namespace) -> dict[str, Any]:
             raise SystemExit(f"native input must be inside repository root: {path}") from exc
         inputs.append({"path": relative, "digest": digest_path(path)})
     manifest_path = pathlib.Path(args.manifest)
+    manifest_text = manifest_path.read_text(encoding="utf-8")
     try:
         manifest_relative = manifest_path.resolve().relative_to(root.resolve()).as_posix()
     except ValueError as exc:
@@ -260,20 +262,16 @@ def native_action_inputs(args: argparse.Namespace) -> dict[str, Any]:
                 "digest": digest_json({"schema": data.get("schema"), "queue": queues[args.target]}),
             }
         )
-    native_renderers = ["scripts/build-chain.sh", "scripts/run-package-factory-cell.sh"]
-    # Backend modules sourced by build-chain.sh (podman, host mock, native).
-    native_renderers.extend(
-        path.relative_to(root).as_posix()
-        for path in sorted((root / "scripts" / "lib" / "build-chain").glob("*.sh"))
-    )
-    if "distgit:" in pathlib.Path(args.manifest).read_text(encoding="utf-8"):
-        native_renderers.append("scripts/import-fedora-distgit.py")
-    if args.target in {"alma10", "alma10-kitten"}:
-        native_renderers.append("scripts/candidate-rpm-repository.py")
-        native_renderers.append("scripts/alma-rpmbuild-guard.py")
-        native_renderers.extend(("scripts/alma-candidate-snapshot.py", "scripts/alma-candidate-resume.py", "scripts/github_api.py"))
+    # One inventory with the planner: every script this cell executes, not a
+    # second hand-maintained list. parse-build-order.py and
+    # extract-buildroot-manifest.py were missing here while build-chain.sh and
+    # its repo backend invoked both.
     renderer_inputs = {}
-    for relative in native_renderers:
+    for relative in sorted(
+        build_chain_inputs.runtime_inputs(
+            root, target=args.target, manifest_text=manifest_text
+        )
+    ):
         path = root / relative
         if not path.is_file():
             raise SystemExit(f"renderer input does not exist: {relative}")
