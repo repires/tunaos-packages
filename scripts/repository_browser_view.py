@@ -25,6 +25,7 @@ stamp = _factory.stamp
 parse_iso = _factory.parse_iso
 days_between = _factory.days_between
 STALE_AFTER_DAYS = _factory.STALE_AFTER_DAYS
+INDEX_FILE = _factory.INDEX_FILE
 style = _factory.style
 
 # How the repo is added on each format, shown on that index's browse page.

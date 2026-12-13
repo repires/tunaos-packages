@@ -20,9 +20,13 @@ import re
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(
-    "render_factory_site", ROOT / "scripts" / "render-factory-site.py")
+    "factory_status_view", ROOT / "scripts" / "factory_status_view.py")
 site = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(site)
+_cli_spec = importlib.util.spec_from_file_location(
+    "render_factory_site", ROOT / "scripts" / "render-factory-site.py")
+cli = importlib.util.module_from_spec(_cli_spec)
+_cli_spec.loader.exec_module(cli)
 
 NOW = "2026-08-25T06:00:00+00:00"
 
@@ -215,19 +219,21 @@ def test_the_renderer_writes_nojekyll(tmp_path: pathlib.Path):
     cells = tmp_path / "b.yaml"
     cells.write_text(yaml.safe_dump(CELLS), encoding="utf-8")
     out = tmp_path / "site"
-    assert site.main(["--out", str(out), "--status", str(status),
-                      "--contract", str(contract), "--cells", str(cells),
-                      "--now", NOW]) == 0
+    assert cli.main(["--out", str(out), "--status", str(status),
+                     "--contract", str(contract), "--cells", str(cells),
+                     "--now", NOW]) == 0
     assert (out / "index.html").is_file()
     assert (out / ".nojekyll").is_file()
 
 
 def test_it_renders_the_repositorys_real_data():
     """The fixtures above could drift from the real schema and never notice."""
-    page = site.render(site.load(site.STATUS_JSON), site.load(site.CONTRACT),
-                       site.load(site.CELLS), site.parse_iso(NOW))
+    page = site.render(site.load(ROOT / "docs" / "factory-status.json"),
+                       site.load(ROOT / "manifests" / "package-factory.yaml"),
+                       site.load(ROOT / "manifests" / "package-builds.yaml"),
+                       site.parse_iso(NOW))
     assert "TunaOS Package Factory" in page
-    for name in site.load(site.CONTRACT)["targets"]:
+    for name in site.load(ROOT / "manifests" / "package-factory.yaml")["targets"]:
         assert name in page
 
 
