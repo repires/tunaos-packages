@@ -46,12 +46,12 @@ only and is being retired (#439).
   `check-upstream-shadowing.py` names what to withdraw and deliberately
   performs no withdrawal; nothing else does either, and the count has grown
   from 16 since 08-25.
-- **Fedora ELN (EL11) is a new target lane with no disposition here.** tunaOS
-  merged the `wahoo` preview lane on 08-25 (tunaos#2042, desktops in
-  tunaos#2048). The enabling build target is #559; the Niri and XFCE gaps
-  behind it are #560 and #561; the H.264/H.265 sourcing decision is #562.
-  Whether this factory commits to ELN this quarter or defers it is undecided —
-  see the Q4 table below.
+- **Fedora ELN (EL11) is a preview, best-effort lane** (#648). tunaOS merged
+  the `wahoo` preview lane on 08-25 (tunaos#2042, desktops in tunaos#2048).
+  ELN carries only what the wahoo images need and makes no parity or SLA
+  commitment. The enabling build target is #559; the Niri and XFCE gaps
+  behind it are #560 and #561. The H.264/H.265 sourcing decision stays in
+  #562 — see the Q4 table below.
 - **Hummingbird desktops still do not complete a full run.** #406 ("zero
   packages since 08-09") closed 09-02 as *not planned*: its root cause was
   already fixed in `f7185db` (#407) before the issue's evidence was gathered,
@@ -125,7 +125,7 @@ query anyone can run. #646 proposes a `2026-Q3 exit` milestone carrying #479,
 | Parity as a *release gate*, not a manual check | #507, tunaos#1270 | Per-edition package sets make the variant admission gate mechanisable |
 | Sign every published artifact (RPM/DEB + SBOM attestation) | tunaos#1187 | Ties to the tunaOS Q4 supply-chain goal |
 | Package signing key rotation + disaster-recovery docs | INCIDENT-repo-wipe-gnome.md | — |
-| **Fedora ELN (EL11) — decide, then schedule** | #559, #560, #561, #562, #648 | Undecided, not yet committed. #559 is the enabler every other ELN gap blocks on. #562 (no working H.264/H.265 on ELN) is a maintainer sourcing decision and should be answered before any packaging work is authorized. If ELN proceeds, #560's COPR-sourced Niri stack must route through #439 rather than re-acquiring the dependency the factory is retiring. |
+| **Fedora ELN (EL11) preview lane** | #559, #560, #561, #562, #648 | Preview, best-effort: carries only what the wahoo images need, with no parity or SLA commitment (#648). #559 is the enabler every other ELN gap blocks on. The H.264/H.265 decision stays in #562 and gates whether ELN desktops are shippable. If ELN work proceeds, #560's COPR-sourced Niri stack must route through #439 rather than re-acquiring the dependency the factory is retiring. |
 
 ---
 
