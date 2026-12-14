@@ -250,7 +250,7 @@ case ${FORMAT:?} in
     fi
     python3 scripts/factory-rpm-repos.py "$rpm_adapter" "$published_index" > "$out/tunaos-published.repo"
     docker run --rm --entrypoint /bin/bash --env INSTALL_NAME="$install_name" \
-      --env SYSTEM_REPOS="$system_repos" \
+      --env PUBLISHED_INDEX="$published_index" --env SYSTEM_REPOS="$system_repos" \
       --volume "$PWD/public.gpg:/keys/tunaos-public.asc:ro" \
       --volume "$out/tunaos-published.repo:/run/tunaos-published.repo:ro" \
       --volume "$artifacts:/artifacts:ro" --volume "$out/smoke.sh:/smoke.sh:ro" \
@@ -279,7 +279,7 @@ EOF
             cp /run/tunaos-published.repo /etc/zypp/repos.d/tunaos-published.repo
           fi
           # Unlike the distro-only refresh above, do not auto-import keys.
-          zypper --non-interactive refresh
+          ZYPPER_REFRESH_GPG_AUTO_IMPORT=0 bash /scripts/zypper-refresh-with-retry.sh
           zypper --non-interactive install "$INSTALL_NAME"
         else
           for sysrepo in ${SYSTEM_REPOS:-}; do

@@ -139,6 +139,15 @@ def test_the_gpg_auto_import_is_preserved(tmp_path, bash_available):
     assert any("--gpg-auto-import-keys" in call for call in result.log), result.log
 
 
+def test_refresh_can_skip_the_gpg_auto_import(tmp_path, bash_available):
+    """A caller that imports the published key itself must be able to retry
+    a refresh without the helper auto-importing keys for it."""
+    result = run_with_fake_zypper(tmp_path, "exit 0", ZYPPER_REFRESH_GPG_AUTO_IMPORT="0")
+    assert result.returncode == 0, result.stderr
+    assert sum("refresh" in call for call in result.log) == 1
+    assert not any("--gpg-auto-import-keys" in call for call in result.log), result.log
+
+
 def test_no_script_refreshes_zypper_without_retrying():
     """Swept across every script, not just the one I happened to look at first.
 

@@ -44,9 +44,16 @@ set -euo pipefail
 
 attempts=${ZYPPER_REFRESH_ATTEMPTS:-4}
 delay=${ZYPPER_REFRESH_DELAY:-5}
+# ZYPPER_REFRESH_GPG_AUTO_IMPORT=0 refreshes without importing keys. Callers
+# that install a signed repository themselves (rpmkeys --import of the
+# published key) set it so the refresh cannot silently trust a new key.
+gpg_auto_import_args=()
+if [[ ${ZYPPER_REFRESH_GPG_AUTO_IMPORT:-1} == 1 ]]; then
+  gpg_auto_import_args=(--gpg-auto-import-keys)
+fi
 
 for attempt in $(seq 1 "$attempts"); do
-  if zypper --non-interactive --gpg-auto-import-keys refresh; then
+  if zypper --non-interactive ${gpg_auto_import_args[@]+"${gpg_auto_import_args[@]}"} refresh; then
     [ "$attempt" -eq 1 ] || echo "zypper refresh succeeded on attempt ${attempt}" >&2
     exit 0
   fi
