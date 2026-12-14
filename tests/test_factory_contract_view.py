@@ -170,7 +170,7 @@ def _key(tmp_path, factory: dict) -> str:
     recipe_dir = tmp_path / "packages" / "demo"
     recipe_dir.mkdir(parents=True, exist_ok=True)
     (recipe_dir / "package.yaml").write_text("name: demo\n", encoding="utf-8")
-    for relative in tac.COMMON_RENDERERS:
+    for relative in tac.renderer_paths({"format": "rpm"}):
         path = tmp_path / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         if not path.exists():

@@ -1,0 +1,4 @@
+{
+  "gnome49/10-stream-x86_64": "The legacy GNOME 49 index has not been republished with a detached repomd.xml signature.",
+  "xfce/10-stream-x86_64": "The legacy CentOS Stream 10 XFCE index has not been republished with a detached repomd.xml signature."
+}

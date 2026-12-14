@@ -27,12 +27,15 @@ def fixture(tmp_path: pathlib.Path, **overrides) -> argparse.Namespace:
         "tideforge.py",
         "factory_contract.py",
         "assemble-deb-source-tree.py",
+        "factory-rpm-repos.py",
+        "repo-metadata-exceptions.json",
         "build-chain.sh",
         "run-package-factory-cell.sh",
         "fetch-tideforge-sources.py",
         "import-fedora-distgit.py",
     ):
         (scripts / name).write_text(f"# {name}\n", encoding="utf-8")
+    (tmp_path / "public.gpg").write_text("publisher key\n", encoding="utf-8")
     factory = tmp_path / "factory.yaml"
     factory.write_text(
         "targets:\n"
@@ -110,6 +113,14 @@ def test_renderer_inputs_are_partitioned_by_package_format(tmp_path):
     assert "scripts/build-chain.sh" not in deb["renderer_inputs"]
     assert "scripts/run-package-factory-cell.sh" in rpm["renderer_inputs"]
     assert "scripts/run-package-factory-cell.sh" in deb["renderer_inputs"]
+
+
+@pytest.mark.parametrize("target,arch", [("fedora", "x86_64"), ("debian", "amd64")])
+def test_publisher_key_rotation_invalidates_the_build_cache(tmp_path, target, arch):
+    args = fixture(tmp_path, target=target, arch=arch)
+    before = key(args)
+    (tmp_path / "public.gpg").write_text("rotated key\n", encoding="utf-8")
+    assert key(args) != before
 
 
 def test_shared_architecture_admission_changes_renderer_action_key(tmp_path):

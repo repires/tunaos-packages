@@ -37,12 +37,14 @@ published_index="$(python3 scripts/published_index.py "$TARGET" "${ARCHITECTURE:
 if [[ ${ENGINE:?} == build-chain ]]; then
   mapfile -d '' rpms < <(find "$artifacts" -type f -name '*.rpm' ! -name '*.src.rpm' -print0)
   ((${#rpms[@]} > 0)) || { echo "native queue produced no RPMs" >&2; exit 1; }
+  python3 scripts/factory-rpm-repos.py dnf-verify "$published_index" > "$out/tunaos-published.repo"
   docker run --rm --entrypoint /bin/bash --volume "$artifacts:/artifacts:ro" \
     --volume "$PWD/scripts:/scripts:ro" "${IMAGE:?}" \
     /scripts/lint-generated-rpm.sh /artifacts
   docker run --rm --entrypoint /bin/bash \
     --env TARGET="${TARGET:?}" --env SYSTEM_REPOS="$system_repos" \
-    --env PUBLISHED_INDEX="$published_index" \
+    --volume "$PWD/public.gpg:/keys/tunaos-public.asc:ro" \
+    --volume "$out/tunaos-published.repo:/run/tunaos-published.repo:ro" \
     --volume "$artifacts:/artifacts:ro" "${IMAGE:?}" -lc '
     set -euo pipefail
     for sysrepo in ${SYSTEM_REPOS:-}; do
@@ -56,17 +58,18 @@ if [[ ${ENGINE:?} == build-chain ]]; then
     mkdir /factory-repo
     find /artifacts -maxdepth 1 -type f -name "*.rpm" ! -name "*.src.rpm" -exec cp -t /factory-repo {} +
     createrepo_c /factory-repo
-    # Same shape as the tideforge branch: priority 50 so the local cell
-    # artifacts (priority 1) always win and the published repo only fills in
-    # dependencies this chain does not build itself.
-    published_args=()
-    published_n=0
-    for published_url in ${PUBLISHED_INDEX:-}; do
-      published_args+=(--repofrompath "tunaos${published_n},${published_url}"
-                       "--setopt=tunaos${published_n}.priority=50"
-                       --enablerepo="tunaos${published_n}")
-      published_n=$((published_n + 1))
-    done
+    cat > /etc/yum.repos.d/factory.repo <<EOF
+[factory]
+name=Factory cell artifacts
+baseurl=file:///factory-repo
+enabled=1
+priority=1
+gpgcheck=0
+repo_gpgcheck=0
+EOF
+    if [[ -s /run/tunaos-published.repo ]]; then
+      cp /run/tunaos-published.repo /etc/yum.repos.d/tunaos-published.repo
+    fi
     # Only the NEWEST BUILD OF EACH SOURCE. Installing by name alone was not
     # enough, and the residue is instructive: a subpackage that exists ONLY in
     # the superseded bootstrap build has its own newest version in that older
@@ -126,12 +129,7 @@ if [[ ${ENGINE:?} == build-chain ]]; then
     # scaffolding. rpm -q and rpm -V below still cover every name, so nothing
     # goes unchecked. factory.priority=1 keeps these ahead of the published
     # repo at priority 50.
-    # ${a[@]+"${a[@]}"} and not "${a[@]}": under `set -u` an empty array
-    # expansion is an unbound-variable error on bash < 4.4.
-    dnf -y install --nogpgcheck --repofrompath factory,file:///factory-repo \
-      --setopt=factory.priority=1 --enablerepo=factory \
-      ${published_args[@]+"${published_args[@]}"} \
-      "${names[@]}"
+    dnf -y install "${names[@]}"
     rpm -q "${names[@]}"
     # rpm -V, minus two classes of difference a THROWAWAY CONTAINER reports by
     # construction rather than because a package is wrong. Both took all four
@@ -246,8 +244,15 @@ case ${FORMAT:?} in
     docker run --rm --entrypoint /bin/bash --volume "$artifacts:/artifacts:ro" \
       --volume "$PWD/scripts:/scripts:ro" "${IMAGE:?}" \
       /scripts/lint-generated-rpm.sh /artifacts
+    rpm_adapter=dnf-verify
+    if [[ $TARGET == opensuse-tumbleweed ]]; then
+      rpm_adapter=zypper-verify
+    fi
+    python3 scripts/factory-rpm-repos.py "$rpm_adapter" "$published_index" > "$out/tunaos-published.repo"
     docker run --rm --entrypoint /bin/bash --env INSTALL_NAME="$install_name" \
-      --env PUBLISHED_INDEX="$published_index" --env SYSTEM_REPOS="$system_repos" \
+      --env SYSTEM_REPOS="$system_repos" \
+      --volume "$PWD/public.gpg:/keys/tunaos-public.asc:ro" \
+      --volume "$out/tunaos-published.repo:/run/tunaos-published.repo:ro" \
       --volume "$artifacts:/artifacts:ro" --volume "$out/smoke.sh:/smoke.sh:ro" \
       --volume "$PWD/scripts:/scripts:ro" "${IMAGE:?}" -lc '
         set -euo pipefail
@@ -258,15 +263,24 @@ case ${FORMAT:?} in
           zypper --non-interactive dup --no-allow-vendor-change
           zypper --non-interactive install createrepo_c
           createrepo_c /factory-repo
-          zypper --non-interactive addrepo --no-gpgcheck --priority 1 file:///factory-repo tideforge
-          published_n=0
-          for published_url in ${PUBLISHED_INDEX:-}; do
-            zypper --non-interactive addrepo --no-gpgcheck --priority 50 \
-              "$published_url" "tunaos-published-${published_n}"
-            published_n=$((published_n + 1))
-          done
-          bash /scripts/zypper-refresh-with-retry.sh
-          zypper --non-interactive --no-gpg-checks install "$INSTALL_NAME"
+          cat > /etc/zypp/repos.d/tideforge.repo <<EOF
+[tideforge]
+name=Factory cell artifacts
+baseurl=file:///factory-repo
+enabled=1
+type=rpm-md
+priority=1
+gpgcheck=0
+repo_gpgcheck=0
+pkg_gpgcheck=0
+EOF
+          if [[ -s /run/tunaos-published.repo ]]; then
+            rpmkeys --import /keys/tunaos-public.asc
+            cp /run/tunaos-published.repo /etc/zypp/repos.d/tunaos-published.repo
+          fi
+          # Unlike the distro-only refresh above, do not auto-import keys.
+          zypper --non-interactive refresh
+          zypper --non-interactive install "$INSTALL_NAME"
         else
           for sysrepo in ${SYSTEM_REPOS:-}; do
             case $sysrepo in
@@ -277,21 +291,19 @@ case ${FORMAT:?} in
           done
           dnf -y install createrepo_c
           createrepo_c /factory-repo
-          published_args=()
-          published_n=0
-          for published_url in ${PUBLISHED_INDEX:-}; do
-            published_args+=(--repofrompath "tunaos${published_n},${published_url}"
-                             "--setopt=tunaos${published_n}.priority=50"
-                             --enablerepo="tunaos${published_n}")
-            published_n=$((published_n + 1))
-          done
-          # ${a[@]+"${a[@]}"} and not "${a[@]}": under `set -u` an empty
-          # array expansion is an unbound-variable error on bash < 4.4, and
-          # the probe images are not all bash 5.
-          dnf -y install --nogpgcheck --repofrompath tideforge,file:///factory-repo \
-            --setopt=tideforge.priority=1 --enablerepo=tideforge \
-            ${published_args[@]+"${published_args[@]}"} \
-            "$INSTALL_NAME"
+          cat > /etc/yum.repos.d/tideforge.repo <<EOF
+[tideforge]
+name=Factory cell artifacts
+baseurl=file:///factory-repo
+enabled=1
+priority=1
+gpgcheck=0
+repo_gpgcheck=0
+EOF
+          if [[ -s /run/tunaos-published.repo ]]; then
+            cp /run/tunaos-published.repo /etc/yum.repos.d/tunaos-published.repo
+          fi
+          dnf -y install "$INSTALL_NAME"
         fi
         rpm -q "$INSTALL_NAME"
         bash /smoke.sh
@@ -303,6 +315,7 @@ case ${FORMAT:?} in
       bash /scripts/lint-generated-deb.sh /artifacts
     docker run --rm --env INSTALL_NAME="$install_name" \
       --env PUBLISHED_INDEX="$published_index" \
+      --volume "$PWD/public.gpg:/keys/tunaos-public.asc:ro" \
       --volume "$artifacts:/artifacts:ro" --volume "$out/smoke.sh:/smoke.sh:ro" \
       "${IMAGE:?}" bash -lc '
         set -euo pipefail
@@ -330,7 +343,7 @@ case ${FORMAT:?} in
         # outrank the artifact under test or the distro archive.
         published_n=0
         for published_url in ${PUBLISHED_INDEX:-}; do
-          printf "deb [trusted=yes] %s ./\n" "$published_url" \
+          printf "deb [signed-by=/keys/tunaos-public.asc] %s ./\n" "$published_url" \
             > "/etc/apt/sources.list.d/tunaos-published-${published_n}.list"
           published_host=$(printf "%s" "$published_url" | sed -E "s#^[a-z]+://([^/]+).*#\\1#")
           printf "Package: *\nPin: origin \"%s\"\nPin-Priority: 100\n" "$published_host" \

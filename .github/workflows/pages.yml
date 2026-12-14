@@ -7,9 +7,8 @@
 #
 # The page is a VIEW of artifacts the factory already generates
 # (docs/factory-status.json, manifests/package-factory.yaml,
-# manifests/package-builds.yaml). It is never a second source of truth: the
-# renderer reads those files and nothing else, so the site cannot drift from
-# the measurement -- it can only be stale, which it says about itself.
+# manifests/package-builds.yaml). Repository setup examples use the same
+# metadata-signature exceptions as the package factory.
 #
 # WHEN IT REPUBLISHES. Not on a timer of its own. The daily Factory Status run
 # lands its refresh through a bot PR (see factory-status.yml), so the data on
@@ -35,6 +34,7 @@ on:
       - "manifests/package-factory.yaml"
       - "manifests/package-builds.yaml"
       - "scripts/render-factory-site.py"
+      - "scripts/repo-metadata-exceptions.json"
       - ".github/workflows/pages.yml"
   # Structure check only on a PR: renders the page and fails if the renderer
   # cannot read the current data. No deploy -- a PR must not be able to
@@ -45,6 +45,7 @@ on:
       - "manifests/package-factory.yaml"
       - "manifests/package-builds.yaml"
       - "scripts/render-factory-site.py"
+      - "scripts/repo-metadata-exceptions.json"
       - ".github/workflows/pages.yml"
   # Refreshes the package browser against the live repo; see the note above.
   schedule:

@@ -7,13 +7,15 @@ could not BuildRequire it (the buildroot's [tunaos-hummingbird]), so legs
 would never accumulate toward kde, niri and xfce. On the ORAS lane the leg
 materialises the seed image and every reader uses it.
 """
+from configparser import ConfigParser
 from pathlib import Path
 
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = yaml.safe_load((ROOT / '.github/workflows/publish-build-chain-rpms.yml').read_text())
-CFG = (ROOT / 'mock/hummingbird-ci.cfg').read_text()
+CONFIGS = [ROOT / 'mock' / f'hummingbird-ci{suffix}.cfg' for suffix in ('', '-aarch64')]
 R2 = 'baseurl=https://repo.tunaos.org/hummingbird/20251124-$basearch/'
 
 
@@ -41,26 +43,34 @@ def test_served_nvrs_and_rebuild_names_read_the_seed_when_present():
     assert '--published-index "$SERVED_INDEX"' in run
 
 
-def _cfg_tail(mounted, tmp_path, monkeypatch):
-    tail = CFG[CFG.index('import os as _os'):]
-    config_opts = {'dnf.conf': R2 + '\n', 'plugin_conf': {'bind_mount_opts': {'dirs': []}}}
-    import os
-    real = os.path.isfile
-    monkeypatch.setattr(os.path, 'isfile', lambda p: mounted if p.startswith('/run/tunaos-repo') else real(p))
-    exec(tail, {'config_opts': config_opts})
-    return config_opts
+def _load_repos(config, mounted, monkeypatch):
+    config_opts = {
+        'dnf.conf': '[fedora]\n[updates]\n',
+        'plugin_conf': {'bind_mount_opts': {'dirs': []}},
+    }
+    seed_metadata = '/run/tunaos-repo/repository/repodata/repomd.xml'
+    with monkeypatch.context() as context:
+        context.setattr('os.path.isfile', lambda path: mounted and path == seed_metadata)
+        exec(compile(config.read_text(), str(config), 'exec'),
+             {'config_opts': config_opts, 'include': lambda _name: None})
+    repos = ConfigParser(interpolation=None)
+    repos.read_string(config_opts['dnf.conf'])
+    return repos, config_opts['plugin_conf']['bind_mount_opts']['dirs']
 
 
-def test_the_buildroot_reads_the_mounted_seed(tmp_path, monkeypatch):
-    opts = _cfg_tail(True, tmp_path, monkeypatch)
-    assert 'baseurl=file:///run/tunaos-repo/repository' in opts['dnf.conf']
-    assert R2 not in opts['dnf.conf']
-    assert ('/run/tunaos-repo', '/run/tunaos-repo') in opts['plugin_conf']['bind_mount_opts']['dirs']
-
-
-def test_without_the_mount_the_buildroot_is_unchanged(tmp_path, monkeypatch):
-    opts = _cfg_tail(False, tmp_path, monkeypatch)
-    assert R2 in opts['dnf.conf'] and opts['plugin_conf']['bind_mount_opts']['dirs'] == []
+@pytest.mark.parametrize('config', CONFIGS, ids=lambda path: path.name)
+@pytest.mark.parametrize('mounted', [True, False])
+def test_only_the_mounted_seed_is_exempt_from_tunaos_signature_checks(config, mounted, monkeypatch):
+    repos, mounts = _load_repos(config, mounted, monkeypatch)
+    repo = repos['tunaos-hummingbird']
+    assert (('/run/tunaos-repo', '/run/tunaos-repo') in mounts) == mounted
+    if mounted:
+        assert repo['baseurl'] == 'file:///run/tunaos-repo/repository'
+        assert repo['gpgcheck'] == repo['repo_gpgcheck'] == '0'
+    else:
+        assert f"baseurl={repo['baseurl']}" == R2
+        assert repo['gpgcheck'] == repo['repo_gpgcheck'] == '1'
+        assert repo['gpgkey'] == 'file:///etc/pki/mock/RPM-GPG-KEY-TunaOS'
 
 
 def test_build_chain_mounts_the_seed():

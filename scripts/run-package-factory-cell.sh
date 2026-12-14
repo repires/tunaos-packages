@@ -90,8 +90,8 @@ case ${FORMAT:?} in
     # products (gtkgreet needs gtk-layer-shell-devel, xfwl4 needs
     # xfconf-devel/libxfce4ui-devel, quickshell needs cpptrace-devel — run
     # 32382594650) can only resolve them from the PUBLISHED factory repo,
-    # built by earlier waves. Same manifest field the verify reads; empty
-    # (e.g. el10/aarch64, which has no served index yet) adds nothing.
+    # built by earlier waves. Same manifest field the verifier reads; an
+    # empty value adds nothing.
     # Space-separated because an arch may declare several indexes (#467):
     # el10/x86_64 has both the tideforge mirror and the xfce build-chain
     # prefix, and xfwl4's BuildRequires only resolve from the second. URLs
@@ -103,8 +103,9 @@ case ${FORMAT:?} in
     python3 scripts/fetch-tideforge-sources.py "$recipe" "$root/rpmbuild/SOURCES" \
       --cache-dir "$HOME/.cache/tideforge/sources"
     if [[ $target == opensuse-tumbleweed ]]; then
+      python3 scripts/factory-rpm-repos.py zypper-build "$published_index" > "$root/tunaos-published.repo"
       docker run --rm --env SOURCE_DATE_EPOCH --env TZ --env LANG --env LC_ALL \
-        --env TARGET="$target" --env PUBLISHED_INDEX="$published_index" \
+        --volume "$PWD/public.gpg:/keys/tunaos-public.asc:ro" \
         --volume "$PWD/scripts:/scripts:ro" \
         --volume "$root:/work" "$image" bash -lc '
           set -euo pipefail
@@ -123,13 +124,12 @@ case ${FORMAT:?} in
           # terms: priority is INVERTED (higher number = worse), the system
           # repos sit at 99, so 200 keeps every shared name coming from
           # Tumbleweed while factory-only names resolve from here.
-          index_n=0
-          for published_url in ${PUBLISHED_INDEX:-}; do
-            zypper --non-interactive addrepo --no-gpgcheck --priority 200 \
-              "${published_url}" "tunaos-published-${index_n}"
-            index_n=$((index_n + 1))
-          done
-          ((index_n == 0)) || bash /scripts/zypper-refresh-with-retry.sh
+          if [[ -s /work/tunaos-published.repo ]]; then
+            rpmkeys --import /keys/tunaos-public.asc
+            cp /work/tunaos-published.repo /etc/zypp/repos.d/tunaos-published.repo
+            # Do not use the distro refresh helper here: it auto-imports keys.
+            zypper --non-interactive refresh
+          fi
           zypper --non-interactive install rpm-build
           mapfile -t requirements < <(rpmspec -q --buildrequires /work/rpmbuild/SPECS/*.spec)
           ((${#requirements[@]} == 0)) || zypper --non-interactive install "${requirements[@]}"
@@ -146,8 +146,9 @@ case ${FORMAT:?} in
       mkdir -p "$out/artifacts/buildroots"
       cp -a "$root/evidence" "$out/artifacts/buildroots/alma"
     else
+      python3 scripts/factory-rpm-repos.py dnf-build "$published_index" > "$root/tunaos-published.repo"
       docker run --rm --env SOURCE_DATE_EPOCH --env TZ --env LANG --env LC_ALL \
-        --env TARGET="$target" --env PUBLISHED_INDEX="$published_index" \
+        --env TARGET="$target" --volume "$PWD/public.gpg:/keys/tunaos-public.asc:ro" \
         --volume "$root:/work" "$image" bash -lc '
           set -euo pipefail
           dnf -y install rpm-build
@@ -179,35 +180,9 @@ case ${FORMAT:?} in
           # glib2 from the repo), so write a real repo file, where
           # priority=999 (worse than the system repos default 99)
           # reliably excludes every name a system repo already carries.
-          # One [tunaos-published-N] section per declared index (#467),
-          # each with the same gap-filler settings. Appended rather than
-          # written once: el10/x86_64 declares two.
-          index_n=0
-          for published_url in ${PUBLISHED_INDEX:-}; do
-            {
-              echo "[tunaos-published-${index_n}]"
-              echo "name=TunaOS published index ${index_n} (cross-cell gap filler)"
-              echo "baseurl=${published_url}"
-              echo "enabled=1"
-              echo "gpgcheck=0"
-              echo "priority=999"
-              # priority cannot stop an OBSOLETER: the served repo retains
-              # stale gnome-50 bootstrap builds glib2-2.87.3-1.el10 and
-              # glib2-devel-2.87.3-1.el10 (a 6.4kB stub with no pkgconfig or
-              # gir payload) whose "Obsoletes: glib2 < 2.87.3" REPLACES the
-              # AppStream packages in any transaction regardless of repo
-              # priority — publish run 32405815822 failed on exactly this
-              # with the priority fix (#454) fully in effect. Later builds
-              # (-2, 2.88.0-*) dropped the self-obsolete; only the stale -1
-              # pair hijacks. Exclude the family here: a BUILDROOT must
-              # never take glib2 from the published repo — the system repos
-              # always carry it. Cleaning the stale pair out of the served
-              # repo itself is tracked separately (it affects image
-              # consumers too).
-              echo "excludepkgs=glib2 glib2-devel glib2-static"
-            } >> /etc/yum.repos.d/tunaos-published.repo
-            index_n=$((index_n + 1))
-          done
+          if [[ -s /work/tunaos-published.repo ]]; then
+            cp /work/tunaos-published.repo /etc/yum.repos.d/tunaos-published.repo
+          fi
           dnf -y builddep /work/rpmbuild/SPECS/*.spec
           rpmbuild -ba --define "_topdir /work/rpmbuild" /work/rpmbuild/SPECS/*.spec
         '
@@ -246,6 +221,7 @@ PY
     docker run --rm --env SOURCE_DATE_EPOCH --env TZ --env LANG --env LC_ALL \
       --env PUBLISHED_INDEX="$published_index" \
       --env NATIVE_DEB_SOURCE="$native_deb_source" \
+      --volume "$PWD/public.gpg:/keys/tunaos-public.asc:ro" \
       --volume "$root:/work" "$image" bash -lc '
         set -euo pipefail
         export DEBIAN_FRONTEND=noninteractive
@@ -265,9 +241,6 @@ PY
         # because a served repo package outranked and replaced a base one
         # (the glib2 Obsoletes incident, publish run 32405815822). A
         # buildroot must take every package it can from its own archive.
-        # trusted=yes because the flat repo is signed with the publisher key,
-        # which a stock buildroot has no reason to carry; the same idiom the
-        # deb verify path already uses.
         # ca-certificates FIRST, and this ordering is the whole point.
         #
         # The published indexes are served over HTTPS. Adding them before the
@@ -285,7 +258,7 @@ PY
         apt-get install -y --no-install-recommends build-essential ca-certificates
         published_n=0
         for published_url in ${PUBLISHED_INDEX:-}; do
-          printf "deb [trusted=yes] %s ./\n" "$published_url" \
+          printf "deb [signed-by=/keys/tunaos-public.asc] %s ./\n" "$published_url" \
             > "/etc/apt/sources.list.d/tunaos-published-${published_n}.list"
           published_host=$(printf "%s" "$published_url" | sed -E "s#^[a-z]+://([^/]+).*#\\1#")
           printf "Package: *\nPin: origin \"%s\"\nPin-Priority: 100\n" "$published_host" \

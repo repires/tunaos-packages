@@ -60,6 +60,10 @@ build_package_mock() {
     local mock_check_flag="--nocheck"
     $WITH_CHECKS && mock_check_flag=""
 
+    # Host Mock uses installed profiles. For profiles with TunaOS repositories,
+    # provision their publisher key alongside the installed profiles:
+    # sudo install -D -m 0644 public.gpg /etc/pki/mock/RPM-GPG-KEY-TunaOS
+    # Mock copies the key from there to both bootstrap and target roots.
     flock "${LOCAL_REPO}/repo.lock" -c "
         mock -r \"${MOCK_CONFIG}\" \\
             --uniqueext=\"${pkg_name}\" \\

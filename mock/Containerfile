@@ -5,7 +5,7 @@
 # quay.io/centos/centos:stream10 through podman. No chroot baked in.
 #
 # Build:
-#   podman build -f mock/Containerfile -t mock-runner:local mock/
+#   podman build -f mock/Containerfile -t mock-runner:local .
 #
 # Push:
 #   podman tag mock-runner:local ghcr.io/tuna-os/mock-runner:centos-stream-10
@@ -70,19 +70,22 @@ RUN dnf --releasever=44 --disablerepo='updates*' install -y --best --exclude=ope
     && rm -rf /var/cache/dnf \
     && test ! -L /etc/mock/fedora-44-x86_64.cfg
 
-COPY centos-stream-10-ci.cfg /etc/mock/centos-stream-10-ci.cfg
-COPY centos-stream-10-ci-aarch64.cfg /etc/mock/centos-stream-10-ci-aarch64.cfg
-COPY centos-stream-10-ci-gnome49.cfg /etc/mock/centos-stream-10-ci-gnome49.cfg
-COPY centos-stream-10-ci-gnome50.cfg /etc/mock/centos-stream-10-ci-gnome50.cfg
+# Mock copies this key to both its bootstrap and target roots.
+COPY public.gpg /etc/pki/mock/RPM-GPG-KEY-TunaOS
+
+COPY mock/centos-stream-10-ci.cfg /etc/mock/centos-stream-10-ci.cfg
+COPY mock/centos-stream-10-ci-aarch64.cfg /etc/mock/centos-stream-10-ci-aarch64.cfg
+COPY mock/centos-stream-10-ci-gnome49.cfg /etc/mock/centos-stream-10-ci-gnome49.cfg
+COPY mock/centos-stream-10-ci-gnome50.cfg /etc/mock/centos-stream-10-ci-gnome50.cfg
 # Fedora chroot for xfwl4. Fedora already ships a Wayland-capable XFCE 4.20,
 # so it needs only the compositor built — see build-order-xfce-fedora.yml.
 # mock -r reads /etc/mock, so a config that exists only in the repo is
 # invisible to the build; it has to be baked in like the others.
-COPY fedora-44-ci.cfg /etc/mock/fedora-44-ci.cfg
-COPY fedora-eln-ci.cfg /etc/mock/fedora-eln-ci.cfg
-COPY fedora-eln-ci-aarch64.cfg /etc/mock/fedora-eln-ci-aarch64.cfg
-COPY hummingbird-ci.cfg /etc/mock/hummingbird-ci.cfg
-COPY hummingbird-ci-aarch64.cfg /etc/mock/hummingbird-ci-aarch64.cfg
+COPY mock/fedora-44-ci.cfg /etc/mock/fedora-44-ci.cfg
+COPY mock/fedora-eln-ci.cfg /etc/mock/fedora-eln-ci.cfg
+COPY mock/fedora-eln-ci-aarch64.cfg /etc/mock/fedora-eln-ci-aarch64.cfg
+COPY mock/hummingbird-ci.cfg /etc/mock/hummingbird-ci.cfg
+COPY mock/hummingbird-ci-aarch64.cfg /etc/mock/hummingbird-ci-aarch64.cfg
 
 # mock refuses to run as root outright — even `mock --version` exits with
 # "Insufficient rights." It expects an unprivileged user in the mock group and

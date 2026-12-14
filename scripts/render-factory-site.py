@@ -34,6 +34,7 @@ import json
 import pathlib
 import re
 import sys
+from urllib.parse import urlsplit
 
 import yaml
 
@@ -43,14 +44,27 @@ STATUS_JSON = ROOT / "docs" / "factory-status.json"
 CONTRACT = ROOT / "manifests" / "package-factory.yaml"
 CELLS = ROOT / "manifests" / "package-builds.yaml"
 REPO_CONTENTS = ROOT / "docs" / "repo-contents.json"
+METADATA_EXCEPTIONS = json.loads(
+    (ROOT / "scripts" / "repo-metadata-exceptions.json").read_text(encoding="utf-8")
+)
 
 # How the repo is added on each format, shown on that index's browse page.
 # A browser that shows you what is served but not how to consume it stops one
 # step short of the question people actually arrive with.
 ADD_REPO = {
-    "rpm": ("dnf config-manager addrepo "
-            "--set=baseurl={url} --set=name=tunaos --set=gpgcheck=0"),
-    "deb": ("echo 'deb [trusted=yes] {url} ./' | "
+    "rpm": """sudo tee /etc/yum.repos.d/tunaos.repo <<'EOF'
+[tunaos]
+name=TunaOS
+baseurl={url}
+enabled=1
+gpgcheck=1
+gpgkey=https://repo.tunaos.org/public.gpg
+repo_gpgcheck={metadata_check}
+EOF""",
+    "deb": ("sudo install -d -m 0755 /etc/apt/keyrings &&\n"
+            "sudo curl -fsSL https://repo.tunaos.org/public.gpg "
+            "-o /etc/apt/keyrings/tunaos.asc &&\n"
+            "echo 'deb [signed-by=/etc/apt/keyrings/tunaos.asc] {url} ./' | "
             "sudo tee /etc/apt/sources.list.d/tunaos.list"),
     "pkg.tar.zst": "# add to /etc/pacman.conf:\n[{name}]\nServer = {url}",
     "gpkg": ("# /etc/portage/binrepos.conf/tunaos.conf (lsign public.gpg in "
@@ -717,17 +731,15 @@ def render_repo_index(row: dict, contents: dict, now: dt.datetime) -> str:
     recipe = ADD_REPO.get(row["format"], "")
     how = ""
     if recipe:
-        how = (f"<h2>Using it</h2><pre><code>"
-               f"{esc(recipe.format(url=row['url'], name=row['target']))}"
-               f"</code></pre>"
-               '<p class="reason">These lines turn signature checking OFF '
-               "(<code>gpgcheck=0</code> / <code>trusted=yes</code>), and "
-               "that is a compromise, not a recommendation. The packages and "
-               "the apt <code>InRelease</code> ARE signed &mdash; but the "
-               "public key is not published at a URL this page can point you "
-               "at, so there is currently no way to state a verifying recipe "
-               "that works. Until there is, treat this repository as one you "
-               "are choosing to trust on the strength of its transport.</p>")
+        reason = None
+        if row["format"] == "rpm":
+            reason = METADATA_EXCEPTIONS.get(urlsplit(row["url"]).path.strip("/"))
+        command = recipe.format(
+            url=row["url"], name=row["target"], metadata_check=int(reason is None)
+        )
+        how = f"<h2>Using it</h2><pre><code>{esc(command)}</code></pre>"
+        if reason:
+            how += f'<p class="reason">RPM signatures are checked. {esc(reason)}</p>'
 
     body = [
         f"<h1>{esc(row['target'])} <span class=\"arch\">{esc(arches)}</span>"

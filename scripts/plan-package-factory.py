@@ -37,6 +37,9 @@ COMMON_INPUTS = {
     "scripts/plan-package-factory.py",
 }
 FORMAT_INPUTS = {
+    "public.gpg": {"rpm", "deb"},
+    "scripts/factory-rpm-repos.py": {"rpm"},
+    "scripts/repo-metadata-exceptions.json": {"rpm"},
     "scripts/assemble-deb-source-tree.py": {"deb"},
     "scripts/arch-clean-install.sh": {"pkg.tar.zst"},
     "scripts/arch-native-policy.sh": {"pkg.tar.zst"},

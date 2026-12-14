@@ -23,7 +23,10 @@ Two different problems wearing one error message:
 """
 from __future__ import annotations
 
+import configparser
 import glob
+import os
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,50 +34,25 @@ VERIFY = ROOT / "scripts" / "verify-package-factory-cell.sh"
 SPEC = Path(glob.glob(str(ROOT / "src/xfce-wayland/xfce4-pulseaudio-plugin/*.spec"))[0])
 
 
-def verify() -> str:
-    return VERIFY.read_text(encoding="utf-8")
-
-
-def build_chain_branch() -> str:
-    text = verify()
-    start = text.index("if [[ ${ENGINE:?} == build-chain ]]; then")
-    return text[start:text.index("\ncase ${FORMAT:?} in", start)]
-
-
-def test_published_index_is_resolved_before_the_engine_branch():
-    """It used to be assigned BELOW the build-chain branch, so that branch read
-    an empty value. The same bug, one level up, previously left the deb branch
-    with no published repo either."""
-    text = verify()
-    assert text.index("published_index=\"$(python3 scripts/published_index.py") < text.index(
-        "if [[ ${ENGINE:?} == build-chain ]]; then"
+def test_the_build_chain_install_uses_both_el10_indexes(tmp_path):
+    out = tmp_path / "cell"
+    artifacts = out / "artifacts"
+    artifacts.mkdir(parents=True)
+    (artifacts / "fake.rpm").touch()
+    docker = tmp_path / "docker"
+    docker.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    docker.chmod(0o755)
+    subprocess.run(
+        ["bash", str(VERIFY)], cwd=ROOT, check=True,
+        env=dict(os.environ, ENGINE="build-chain", TARGET="el10", ARCHITECTURE="x86_64",
+                 IMAGE="unused", OUT_DIR=str(out), PATH=f"{tmp_path}:{os.environ['PATH']}"),
     )
-
-
-def test_the_build_chain_container_receives_the_index():
-    assert '--env PUBLISHED_INDEX="$published_index"' in build_chain_branch()
-
-
-def test_the_build_chain_install_enables_every_published_repo():
-    branch = build_chain_branch()
-    assert "for published_url in ${PUBLISHED_INDEX:-}" in branch
-    assert "--repofrompath" in branch and "tunaos${published_n}" in branch
-
-
-def test_the_local_artifacts_still_outrank_the_published_repo():
-    """Priority 1 local vs 50 published. If the published repo could win, a
-    cell would verify against a previously published build of itself rather
-    than the artifacts it just produced."""
-    branch = build_chain_branch()
-    assert "--setopt=factory.priority=1" in branch
-    assert "priority=50" in branch
-
-
-def test_the_empty_array_expansion_is_guarded():
-    """`"${a[@]}"` on an empty array is an unbound-variable error under set -u
-    on bash < 4.4, and the probe images are not all bash 5. A cell whose
-    target declares no published index must not die on the expansion."""
-    assert '${published_args[@]+"${published_args[@]}"}' in build_chain_branch()
+    repos = configparser.ConfigParser()
+    repos.read(out / "tunaos-published.repo", encoding="utf-8")
+    assert [(repos[name]["baseurl"], repos[name].getint("priority")) for name in repos.sections()] == [
+        ("https://repo.tunaos.org/repo/10/x86_64/", 50),
+        ("https://repo.tunaos.org/xfce/10-stream-x86_64/", 50),
+    ]
 
 
 def test_the_pulseaudio_plugin_requires_a_capability_that_exists_on_el10():

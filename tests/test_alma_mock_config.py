@@ -133,7 +133,8 @@ def test_family_namespace_and_source_priority_are_isolated(release, arch, family
     expected = (f'https://repo.tunaos.org/rpm/{release}/{arch}/' if family == 'rpm'
                 else f'https://repo.tunaos.org/{family}/{release}-{arch}/')
     assert factory['baseurl'] == expected
-    assert factory['gpgkey'] == 'file:///keys/tunaos-public.gpg'
+    assert factory['gpgkey'] == 'file:///etc/pki/mock/RPM-GPG-KEY-TunaOS'
+    assert factory['repo_gpgcheck'] == '1'
     assert repos['local-build']['baseurl'] == 'file:///local-repo/'
     assert repos['local-build']['priority'] == '1'
     assert factory['priority'] == '11'

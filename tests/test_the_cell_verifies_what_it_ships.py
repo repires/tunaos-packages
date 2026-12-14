@@ -59,7 +59,7 @@ def test_the_build_chain_verify_installs_by_name_not_by_file():
     )
     # names must be computed before it is used to install.
     computed = text.index("mapfile -t names")
-    installed = text.index("dnf -y install --nogpgcheck --repofrompath factory")
+    installed = text.index('dnf -y install "${names[@]}"')
     assert computed < installed, "names is used before it is set"
 
 

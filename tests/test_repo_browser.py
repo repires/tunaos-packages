@@ -312,7 +312,7 @@ def test_a_fresh_snapshot_raises_no_alarm():
 def test_the_page_says_how_to_add_the_repo():
     """A browser that shows what is served but not how to consume it stops one
     step short of the question people arrive with."""
-    assert "dnf config-manager" in index_page(0)
+    assert "/etc/yum.repos.d/tunaos.repo" in index_page(0)
     deb = [i for i, r in enumerate(site.repo_rows(contents()))
            if r["format"] == "deb"][0]
     assert "sources.list" in index_page(deb)
@@ -548,17 +548,22 @@ def test_a_stamp_it_cannot_parse_is_shown_rather_than_crashing():
     assert site.stamp("who knows") == "who knows"
 
 
-def test_turning_signature_checking_off_is_justified_not_just_done():
-    """The recipes carry gpgcheck=0 / trusted=yes on a repository that IS
-    signed -- the apt InRelease holds a real PGP signature. The reason is
-    that no public key is published at a URL to verify against. A page that
-    prints the insecure line without saying so teaches it as normal."""
-    page = index_page()
-    assert "gpgcheck=0" in page
-    lowered = page.lower()
-    assert "signature checking off" in lowered
-    assert "are signed" in lowered
-    assert "public key is not published" in lowered
+def test_add_commands_verify_the_repository_with_the_publisher_key():
+    pages = {row["format"]: index_page(i)
+             for i, row in enumerate(site.repo_rows(contents()))}
+    assert "gpgcheck=1" in pages["rpm"]
+    assert "repo_gpgcheck=1" in pages["rpm"]
+    assert "gpgkey=https://repo.tunaos.org/public.gpg" in pages["rpm"]
+    assert "deb [signed-by=/etc/apt/keyrings/tunaos.asc]" in pages["deb"]
+    assert "trusted=yes" not in pages["deb"]
+
+
+def test_rpm_metadata_exception_is_visible_without_disabling_package_checks():
+    row = {**contents()["indexes"][0], "url": "https://repo.tunaos.org/xfce/10-stream-x86_64/"}
+    page = index_page(indexes=[row])
+    assert "\ngpgcheck=1\n" in page
+    assert "\nrepo_gpgcheck=0\n" in page
+    assert "has not been republished with a detached repomd.xml signature" in page
 
 
 def test_long_urls_wrap_at_boundaries_not_mid_token():

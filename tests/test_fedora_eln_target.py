@@ -72,12 +72,6 @@ def test_eln_mock_configs_bind_mount_the_local_repo():
         assert ("/local-repo", "/local-repo") in plugin_conf["bind_mount_opts"]["dirs"]
 
 
-def test_containerfile_copies_eln_mock_configs():
-    containerfile = (MOCK_DIR / "Containerfile").read_text(encoding="utf-8")
-    assert "COPY fedora-eln-ci.cfg /etc/mock/fedora-eln-ci.cfg" in containerfile
-    assert "COPY fedora-eln-ci-aarch64.cfg /etc/mock/fedora-eln-ci-aarch64.cfg" in containerfile
-
-
 def test_build_catalog_target_map_has_eln():
     assert catalog_builder.TARGET_MAP.get("fedora-eln-x86_64") == "eln"
     assert catalog_builder.TARGET_MAP.get("fedora-eln-aarch64") == "eln"

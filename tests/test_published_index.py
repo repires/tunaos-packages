@@ -25,7 +25,10 @@ What these tests pin:
 """
 from __future__ import annotations
 
+import configparser
+import json
 import pathlib
+import shutil
 import subprocess
 import sys
 
@@ -136,11 +139,41 @@ def test_cell_scripts_resolve_through_the_shared_module(script):
 
 
 @pytest.mark.parametrize("script", [RUNNER, VERIFIER], ids=["runner", "verifier"])
-def test_cell_scripts_loop_over_every_url(script):
+def test_cell_scripts_add_each_apt_source_separately(script):
     """A second index must produce a second repo, not a repo whose baseurl
     is two URLs joined by a space."""
     text = script.read_text()
     assert "for published_url in ${PUBLISHED_INDEX:-}" in text
+
+
+@pytest.mark.parametrize(("adapter", "priority"), [
+    ("dnf-build", 999), ("dnf-verify", 50), ("zypper-build", 200), ("zypper-verify", 50),
+])
+def test_rpm_metadata_exception_does_not_weaken_neighboring_sources(tmp_path, adapter, priority):
+    renderer = tmp_path / "factory-rpm-repos.py"
+    shutil.copyfile(ROOT / "scripts" / renderer.name, renderer)
+    exception = "xfce/example"
+    (tmp_path / "repo-metadata-exceptions.json").write_text(
+        json.dumps({exception: "test fixture: no detached signature"}), encoding="utf-8",
+    )
+    urls = [f"https://repo.tunaos.org/{exception}/", f"https://repo.tunaos.org/{exception}/other/"]
+    output = subprocess.check_output(
+        [sys.executable, str(renderer), adapter, " ".join(urls)], text=True,
+    )
+    repos = configparser.ConfigParser(interpolation=None)
+    repos.read_string(output)
+    sections = [repos[name] for name in repos.sections()]
+    assert [(r["baseurl"], r.getboolean("repo_gpgcheck")) for r in sections] == [
+        (urls[0], False), (urls[1], True),
+    ]
+    for repo in sections:
+        assert repo.getboolean("gpgcheck")
+        assert repo["gpgkey"] == "file:///keys/tunaos-public.asc"
+        assert repo.getint("priority") == priority
+        if adapter.startswith("zypper-"):
+            assert repo.getboolean("pkg_gpgcheck")
+        if adapter == "dnf-build":
+            assert set(repo["excludepkgs"].split()) == {"glib2", "glib2-devel", "glib2-static"}
 
 
 def test_the_resolver_cli_prints_one_url_per_line(tmp_path):

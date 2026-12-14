@@ -17,6 +17,7 @@ on:
       # gnome config) shipped silently stale.
       - 'mock/Containerfile'
       - 'mock/*.cfg'
+      - 'public.gpg'
   workflow_dispatch:
 
 env:
@@ -53,7 +54,7 @@ jobs:
             -f mock/Containerfile \
             -t "${IMAGE}:${TAG}" \
             -t "${IMAGE}:${TAG}-${{ github.sha }}" \
-            mock/
+            .
 
       - name: Push image
         run: |
@@ -94,7 +95,7 @@ jobs:
             -f mock/Containerfile \
             -t "${IMAGE}:${TAG}-aarch64" \
             -t "${IMAGE}:${TAG}-aarch64-${{ github.sha }}" \
-            mock/
+            .
 
       - name: Push image
         run: |

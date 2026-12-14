@@ -30,8 +30,8 @@ COMMON_RENDERERS = (
     "scripts/fetch-tideforge-sources.py",
 )
 FORMAT_RENDERERS = {
-    "deb": ("scripts/assemble-deb-source-tree.py",),
-    "rpm": (),
+    "deb": ("scripts/assemble-deb-source-tree.py", "public.gpg"),
+    "rpm": ("scripts/factory-rpm-repos.py", "scripts/repo-metadata-exceptions.json", "public.gpg"),
     "pkg.tar.zst": ("scripts/arch-native-policy.sh",),
     "gpkg": ("scripts/gentoo-build-cell.sh",),
 }
@@ -260,7 +260,7 @@ def native_action_inputs(args: argparse.Namespace) -> dict[str, Any]:
                 "digest": digest_json({"schema": data.get("schema"), "queue": queues[args.target]}),
             }
         )
-    native_renderers = ["scripts/build-chain.sh", "scripts/run-package-factory-cell.sh"]
+    native_renderers = ["scripts/build-chain.sh", "scripts/run-package-factory-cell.sh", "public.gpg"]
     # Backend modules sourced by build-chain.sh (podman, host mock, native).
     native_renderers.extend(
         path.relative_to(root).as_posix()

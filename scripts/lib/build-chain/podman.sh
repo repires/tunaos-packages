@@ -187,12 +187,15 @@ build_package_podman() {
         # rebuild, "No RPMs produced".
         local mock_clean_flag="--no-clean"
         [ "${2:-}" = "clean" ] && mock_clean_flag=""
+        # Mock copies RPM-GPG-KEY-* from /etc/pki/mock to both the bootstrap
+        # and target roots, without using the Alma candidate's /keys mount.
         timeout --kill-after=60s "${MOCK_TIMEOUT_MINUTES:-180}m" \
         podman run --rm --privileged \
             --pull=always \
             -v "${builddir}:/builddir:Z" \
             -v "${LOCAL_REPO}:/local-repo:Z" \
             -v "${REPO_ROOT}/mock:/repo-mock:ro,Z" \
+            -v "${REPO_ROOT}/public.gpg:/etc/pki/mock/RPM-GPG-KEY-TunaOS:ro,z" \
             "${UTAH_MOUNT_ARGS[@]}" \
             "${ALMA_KEY_MOUNT_ARGS[@]}" \
             "${MOCK_CACHE_ARGS[@]}" \
