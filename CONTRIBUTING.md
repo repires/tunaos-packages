@@ -79,7 +79,10 @@ When you change a native spec:
 - record manual changes to GNOME specs or sources in `SRPM-CHANGES.md` where that
   log applies; and
 - add a focused regression test for compatibility or pipeline behavior that
-  is not evident from a successful build alone.
+  is not evident from a successful build alone;
+- run `./scripts/record-source-hashes.sh <package_dir>` to update SHA512
+  checksums for any changed sources; version/commit bumps require this step;
+- ensure the generated sources files pass `./scripts/lib/build-chain/prepare_sources`
 
 ## Validate changes
 

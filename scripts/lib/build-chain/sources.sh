@@ -352,9 +352,14 @@ prepare_sources() {
             fi
         done < "$sources_file"
     fi
-}
 
-# Check if the package already exists in the local repo with the same NVR
+    # Verify all files in SOURCES dir are recorded in sources file.
+    # Fails closed on any unrecorded file — an unverified archive must not
+    # enter the build tree.
+    if ! verify_recorded_sources "${builddir}" "${abs_pkg_dir}"; then
+        return 1
+    fi
+}
 check_package_exists() {
     # Only the run-local signature gate can accept Alma candidates; no
     # restored RPM or served NVR may suppress a required compatible rebuild.
@@ -428,4 +433,37 @@ check_package_exists() {
     fi
 
     return 1
+}
+
+# Verify all files in SOURCES dir are recorded in sources file.
+# Fails closed on any unrecorded file — an unverified archive must not
+# enter the build tree. Callable from both prepare_sources (mock backend)
+# and build_package_native (native backend).
+verify_recorded_sources() {
+    local builddir="$1"
+    local abs_pkg_dir="$2"
+
+    if [[ ! -f "${abs_pkg_dir}/sources" ]]; then
+        return 0
+    fi
+
+    local unrecorded_count=0
+    local file basename
+    while IFS= read -r -d '' file; do
+        basename="$(basename "$file")"
+        # Skip files that came from package directory (verified upstream)
+        # and files that came from lookaside (verified upstream).
+        # Only check files that spectool downloaded (cache or direct download).
+        if [[ -n "${RPM_SOURCES_CACHE:-}" ]]; then
+            [[ -f "${abs_pkg_dir}/${basename}" ]] && continue
+        fi
+        if ! grep -Eq "SHA512 \(${basename}\) = [0-9a-f]{128}" "${abs_pkg_dir}/sources"; then
+            echo "ERROR: spectool downloaded unrecorded file ${basename} for ${abs_pkg_dir};" >&2
+            unrecorded_count=$((unrecorded_count + 1))
+        fi
+    done < <(find "${builddir}/SOURCES" -maxdepth 1 -type f -print0)
+    if [[ $unrecorded_count -gt 0 ]]; then
+        echo "ERROR: ${unrecorded_count} unrecorded file(s) in ${abs_pkg_dir}/SOURCES; failing closed" >&2
+        return 1
+    fi
 }
