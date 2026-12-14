@@ -17,10 +17,10 @@
 # from the buildroot's inherited Rawhide fallback at priority 99
 # (the target's mock config), never from this build order.
 #
-# Measured 2026-10-31T16:59:22.287945+00:00
-# target primary.xml   sha256 b37178df5e7b5afac9a601e4755e5e89010392b02a84d75925464a6819df6e4d
-# reference primary.xml sha256 9f3db69ca12e31b76925480d6728f9a24f8a8c481dc02f1cc57bfa0291e3b692
-# consumed utah-packages  oci://ghcr.io/projectbluefin/utah-packages@sha256:9cb667291a1a0b112c39d3c6a69116bb52cb1a10c7df12290b9c298b5682426c (primary sha256 38da5357b241, 421 binaries counted as had)
+# Measured 2026-12-14T00:34:21.432443+00:00
+# target primary.xml   sha256 ff67ad9a188f77b447b2af11a1e3f9fdaa61dfe291660a99b712e8017d102621
+# reference primary.xml sha256 1e0f40845ae08d65718de173897e6badf6a9e2981cdc3d8aa3917bfbe05e1073
+# consumed utah-packages  oci://ghcr.io/projectbluefin/utah-packages@sha256:fc3c1f34d74d321eb5c3e5412cad92d8d384832d7b711c5a22f693f7932cde6b (primary sha256 e5b0b6bc2667, 2615 binaries counted as had)
 #
 # `distgit:` means the packaging is imported from Fedora Rawhide
 # dist-git at build time (scripts/import-fedora-distgit.py).  A package
@@ -87,16 +87,20 @@ tiers:
         distgit: LibRaw
       - path: src/hummingbird/PackageKit-Qt
         distgit: PackageKit-Qt
-      - path: src/hummingbird/abseil-cpp
-        distgit: abseil-cpp
       - path: src/hummingbird/acpid
         distgit: acpid
-      - path: src/hummingbird/adwaita-icon-theme
-        distgit: adwaita-icon-theme
-      - path: src/hummingbird/adwaita-icon-theme-legacy
-        distgit: adwaita-icon-theme-legacy
+      - path: src/hummingbird/adw-gtk3-theme
+        distgit: adw-gtk3-theme
+      - path: src/hummingbird/adwaita-fonts
+        distgit: adwaita-fonts
+      - path: src/hummingbird/alsa-firmware
+        distgit: alsa-firmware
+      - path: src/hummingbird/alsa-sof-firmware
+        distgit: alsa-sof-firmware
       - path: src/hummingbird/aribb24
         distgit: aribb24
+      - path: src/hummingbird/augeas
+        distgit: augeas
       - path: src/hummingbird/brightnessctl
         distgit: brightnessctl
       - path: src/hummingbird/cdparanoia
@@ -107,10 +111,10 @@ tiers:
         distgit: cliphist
       - path: src/hummingbird/color-filesystem
         distgit: color-filesystem
+      - path: src/hummingbird/containerd
+        distgit: containerd
       - path: src/hummingbird/cosmic-config-fedora
         distgit: cosmic-config-fedora
-      - path: src/hummingbird/cosmic-icon-theme
-        distgit: cosmic-icon-theme
       - path: src/hummingbird/cosmic-wallpapers
         distgit: cosmic-wallpapers
       - path: src/hummingbird/cups-pk-helper
@@ -129,6 +133,8 @@ tiers:
         distgit: device-mapper-persistent-data
       - path: src/hummingbird/dgop
         distgit: dgop
+      - path: src/hummingbird/distrobox
+        distgit: distrobox
       - path: src/hummingbird/dmidecode
         distgit: dmidecode
       - path: src/hummingbird/docbook-dtds
@@ -137,40 +143,52 @@ tiers:
         distgit: docbook-style-xsl
       - path: src/hummingbird/dotconf
         distgit: dotconf
+      - path: src/hummingbird/double-conversion
+        distgit: double-conversion
       - path: src/hummingbird/editorconfig
         distgit: editorconfig
       - path: src/hummingbird/ethtool
         distgit: ethtool
+      - path: src/hummingbird/evtest
+        distgit: evtest
       - path: src/hummingbird/exempi
         distgit: exempi
+      - path: src/hummingbird/exiv2
+        distgit: exiv2
       - path: src/hummingbird/fdk-aac-free
         distgit: fdk-aac-free
       - path: src/hummingbird/fish
         distgit: fish
+      - path: src/hummingbird/flatpak-xdg-utils
+        distgit: flatpak-xdg-utils
       - path: src/hummingbird/fribidi
         distgit: fribidi
       - path: src/hummingbird/fuse
         distgit: fuse
       - path: src/hummingbird/fxload
         distgit: fxload
+      - path: src/hummingbird/fzf
+        distgit: fzf
       - path: src/hummingbird/ghc-pandoc
         distgit: ghc-pandoc
       - path: src/hummingbird/giflib
         distgit: giflib
-      - path: src/hummingbird/gnome-backgrounds
-        distgit: gnome-backgrounds
+      - path: src/hummingbird/glibc
+        distgit: glibc
       - path: src/hummingbird/gnome-shell-extensions
         distgit: gnome-shell-extensions
-      - path: src/hummingbird/gnome-user-docs
-        distgit: gnome-user-docs
       - path: src/gnome-51/gobject-introspection
       - path: src/hummingbird/google-noto-color-emoji-fonts
         distgit: google-noto-color-emoji-fonts
+      - path: src/hummingbird/google-noto-sans-cjk-vf-fonts
+        distgit: google-noto-sans-cjk-vf-fonts
       - path: src/hummingbird/greetd
       - path: src/hummingbird/gsl
         distgit: gsl
       - path: src/hummingbird/gsm
         distgit: gsm
+      - path: src/hummingbird/gum
+        distgit: gum
       - path: src/hummingbird/gweather-locations
         distgit: gweather-locations
       - path: src/hummingbird/hdparm
@@ -189,22 +207,29 @@ tiers:
         distgit: hyphen
       - path: src/hummingbird/i2c-tools
         distgit: i2c-tools
+      - path: src/hummingbird/ilbc
+        distgit: ilbc
       - path: src/hummingbird/imath
         distgit: imath
-      - path: src/hummingbird/inih
-        distgit: inih
       - path: src/hummingbird/iniparser
         distgit: iniparser
+      - path: src/hummingbird/intel-gmmlib
+        distgit: intel-gmmlib
       - path: src/hummingbird/iso-codes
         distgit: iso-codes
+      - path: src/hummingbird/isomd5sum
+        distgit: isomd5sum
       - path: src/hummingbird/iw
         distgit: iw
+      - path: src/hummingbird/jxrlib
+        distgit: jxrlib
       - path: src/hummingbird/kde-filesystem
         distgit: kde-filesystem
       - path: src/hummingbird/kf5
         distgit: kf5
       - path: src/hummingbird/kf6
         distgit: kf6
+      - path: src/hummingbird/langtable
       - path: src/hummingbird/libICE
         distgit: libICE
       - path: src/hummingbird/libXdmcp
@@ -227,18 +252,31 @@ tiers:
         distgit: libaribcaption
       - path: src/hummingbird/libasyncns
         distgit: libasyncns
+      - path: src/hummingbird/libatasmart
+        distgit: libatasmart
+      - path: src/hummingbird/libburn
+        distgit: libburn
       - path: src/hummingbird/libbytesize
         distgit: libbytesize
       - path: src/hummingbird/libcdio
         distgit: libcdio
+      - path: src/hummingbird/libconfig
+        distgit: libconfig
       - path: src/hummingbird/libcue
         distgit: libcue
+      - path: src/hummingbird/libdaemon
+        distgit: libdaemon
+      - path: src/hummingbird/libdatrie
+        distgit: libdatrie
+      - path: src/hummingbird/libdb
+        distgit: libdb
       - path: src/hummingbird/libdeflate
         distgit: libdeflate
       - path: src/hummingbird/libdmtx
         distgit: libdmtx
       - path: src/hummingbird/libdvdread
         distgit: libdvdread
+      - path: src/deps/libebur128
       - path: src/deps/libei
       - path: src/hummingbird/libevdev
         distgit: libevdev
@@ -246,10 +284,11 @@ tiers:
         distgit: libexif
       - path: src/hummingbird/libfyaml
         distgit: libfyaml
-      - path: src/hummingbird/libieee1284
-        distgit: libieee1284
+      - path: src/hummingbird/libisofs
+        distgit: libisofs
       - path: src/hummingbird/liblc3
         distgit: liblc3
+      - path: src/deps/libldac
       - path: src/hummingbird/liblouis
         distgit: liblouis
       - path: src/hummingbird/libmng
@@ -266,18 +305,24 @@ tiers:
         distgit: libmysofa
       - path: src/hummingbird/libnfs
         distgit: libnfs
+      - path: src/hummingbird/libnvme
+        distgit: libnvme
       - path: src/hummingbird/libogg
         distgit: libogg
       - path: src/hummingbird/liboping
         distgit: liboping
       - path: src/hummingbird/libpciaccess
         distgit: libpciaccess
+      - path: src/hummingbird/libphonenumber
+        distgit: libphonenumber
       - path: src/hummingbird/libplist
         distgit: libplist
       - path: src/hummingbird/libqalculate
         distgit: libqalculate
       - path: src/hummingbird/librabbitmq
         distgit: librabbitmq
+      - path: src/hummingbird/libraw1394
+        distgit: libraw1394
       - path: src/hummingbird/libudfread
         distgit: libudfread
       - path: src/hummingbird/libunibreak
@@ -295,23 +340,26 @@ tiers:
       - path: src/deps/libxcvt
       - path: src/hummingbird/libxkbfile
         distgit: libxkbfile
-      - path: src/hummingbird/libxml2_2.13
-        distgit: libxml2_2.13
       - path: src/hummingbird/libxshmfence
         distgit: libxshmfence
       - path: src/hummingbird/libzen
         distgit: libzen
+      - path: src/hummingbird/livesys-scripts
+        distgit: livesys-scripts
       - path: src/hummingbird/lm_sensors
         distgit: lm_sensors
-      - path: src/hummingbird/lockdev
-        distgit: lockdev
       - path: src/hummingbird/lpcnetfreedv
         distgit: lpcnetfreedv
+      - path: src/hummingbird/lsof
+        distgit: lsof
+      - path: src/hummingbird/lttng-ust
+        distgit: lttng-ust
+      - path: src/hummingbird/mdadm
+        distgit: mdadm
       - path: src/hummingbird/minizip-ng
         distgit: minizip-ng
       - path: src/hummingbird/mobile-broadband-provider-info
         distgit: mobile-broadband-provider-info
-      - path: src/deps/mod_dnssd
       - path: src/hummingbird/mozilla-filesystem
         distgit: mozilla-filesystem
       - path: src/deps/mozjs140
@@ -321,8 +369,6 @@ tiers:
         distgit: noopenh264
       - path: src/hummingbird/nss-mdns
         distgit: nss-mdns
-      - path: src/hummingbird/oath-toolkit
-        distgit: oath-toolkit
       - path: src/hummingbird/open-sans-fonts
         distgit: open-sans-fonts
       - path: src/hummingbird/openapv
@@ -331,20 +377,18 @@ tiers:
         distgit: opencore-amr
       - path: src/hummingbird/openjph
         distgit: openjph
+      - path: src/hummingbird/openssl
+        distgit: openssl
       - path: src/hummingbird/opus
         distgit: opus
       - path: src/hummingbird/orc
         distgit: orc
       - path: src/hummingbird/papirus-icon-theme
         distgit: papirus-icon-theme
+      - path: src/hummingbird/parted
+        distgit: parted
       - path: src/hummingbird/pciutils
         distgit: pciutils
-      - path: src/hummingbird/pcsc-lite
-        distgit: pcsc-lite
-      - path: src/hummingbird/pixman
-        distgit: pixman
-      - path: src/hummingbird/pkcs11-helper
-        distgit: pkcs11-helper
       - path: src/hummingbird/polkit-qt-1
         distgit: polkit-qt-1
       - path: src/hummingbird/pop-icon-theme
@@ -355,16 +399,20 @@ tiers:
         distgit: pugixml
       - path: src/hummingbird/pycairo
         distgit: pycairo
+      - path: src/hummingbird/pykickstart
+        distgit: pykickstart
       - path: src/hummingbird/python-aiohappyeyeballs
         distgit: python-aiohappyeyeballs
       - path: src/hummingbird/python-annotated-types
         distgit: python-annotated-types
+      - path: src/hummingbird/python-attrs
+        distgit: python-attrs
       - path: src/hummingbird/python-bugzilla
         distgit: python-bugzilla
       - path: src/hummingbird/python-click
         distgit: python-click
-      - path: src/hummingbird/python-configobj
-        distgit: python-configobj
+      - path: src/hummingbird/python-crypt-r
+        distgit: python-crypt-r
       - path: src/hummingbird/python-dasbus
         distgit: python-dasbus
       - path: src/hummingbird/python-dateutil
@@ -375,44 +423,68 @@ tiers:
         distgit: python-evdev
       - path: src/hummingbird/python-frozenlist
         distgit: python-frozenlist
+      - path: src/hummingbird/python-iso639
+        distgit: python-iso639
       - path: src/hummingbird/python-linux-procfs
         distgit: python-linux-procfs
       - path: src/hummingbird/python-lxml
         distgit: python-lxml
-      - path: src/hummingbird/python-oauthlib
-        distgit: python-oauthlib
+      - path: src/hummingbird/python-packaging
+        distgit: python-packaging
       - path: src/hummingbird/python-pam
         distgit: python-pam
+      - path: src/hummingbird/python-pid
+        distgit: python-pid
       - path: src/hummingbird/python-propcache
         distgit: python-propcache
       - path: src/hummingbird/python-psutil
         distgit: python-psutil
+      - path: src/hummingbird/python-pycparser
+        distgit: python-pycparser
       - path: src/hummingbird/python-pyinotify
         distgit: python-pyinotify
       - path: src/hummingbird/python-pyudev
         distgit: python-pyudev
+      - path: src/hummingbird/python-requests
+        distgit: python-requests
+      - path: src/hummingbird/python-requests-file
+        distgit: python-requests-file
+      - path: src/hummingbird/python-requests-ftp
+        distgit: python-requests-ftp
+      - path: src/hummingbird/python-simpleline
+        distgit: python-simpleline
+      - path: src/hummingbird/python-systemd
+        distgit: python-systemd
+      - path: src/hummingbird/python-tenacity
+        distgit: python-tenacity
+      - path: src/hummingbird/python-typing-extensions
+        distgit: python-typing-extensions
       - path: src/hummingbird/python-typing-inspection
         distgit: python-typing-inspection
       - path: src/hummingbird/python-tzlocal
         distgit: python-tzlocal
       - path: src/hummingbird/python-wcwidth
         distgit: python-wcwidth
+      - path: src/hummingbird/python-xkbregistry
+        distgit: python-xkbregistry
       - path: src/hummingbird/pytz
         distgit: pytz
       - path: src/hummingbird/qrencode
         distgit: qrencode
-      - path: src/hummingbird/qt6-qtserialport
-        distgit: qt6-qtserialport
       - path: src/hummingbird/rtkit
         distgit: rtkit
       - path: src/hummingbird/rust-dolby_vision
         distgit: rust-dolby_vision
       - path: src/hummingbird/rust-fd-find
         distgit: rust-fd-find
+      - path: src/hummingbird/rust-just
+        distgit: rust-just
       - path: src/hummingbird/rust-matugen
         distgit: rust-matugen
       - path: src/hummingbird/rust-pathrs
         distgit: rust-pathrs
+      - path: src/hummingbird/satyr
+        distgit: satyr
       - path: src/hummingbird/seatd
         distgit: seatd
       - path: src/hummingbird/serd
@@ -432,10 +504,10 @@ tiers:
         distgit: soxr
       - path: src/hummingbird/spirv-tools
         distgit: spirv-tools
+      - path: src/hummingbird/squashfs-tools
+        distgit: squashfs-tools
       - path: src/hummingbird/srt
         distgit: srt
-      - path: src/hummingbird/sshpass
-        distgit: sshpass
       - path: src/hummingbird/taglib
         distgit: taglib
       - path: src/hummingbird/tesseract-tessdata
@@ -448,16 +520,22 @@ tiers:
         distgit: virt-what
       - path: src/hummingbird/vo-amrwbenc
         distgit: vo-amrwbenc
-      - path: src/hummingbird/vpnc-script
-        distgit: vpnc-script
+      - path: src/hummingbird/volume_key
+        distgit: volume_key
       - path: src/hummingbird/wavpack
         distgit: wavpack
+      - path: src/hummingbird/webrtc-audio-processing
+        distgit: webrtc-audio-processing
+      - path: src/hummingbird/wireguard-tools
+        distgit: wireguard-tools
       - path: src/hummingbird/wsdd
         distgit: wsdd
       - path: src/hummingbird/xcb-util
         distgit: xcb-util
       - path: src/hummingbird/xcb-util-errors
         distgit: xcb-util-errors
+      - path: src/hummingbird/xdg-terminal-exec
+        distgit: xdg-terminal-exec
       - path: src/hummingbird/xdg-utils
         distgit: xdg-utils
       - path: src/hummingbird/xevd
@@ -478,8 +556,6 @@ tiers:
         distgit: xrefresh
       - path: src/hummingbird/xvidcore
         distgit: xvidcore
-      - path: src/hummingbird/yelp-xsl
-        distgit: yelp-xsl
       - path: src/hummingbird/yyjson
         distgit: yyjson
       - path: src/hummingbird/zimg
@@ -493,12 +569,16 @@ tiers:
 
   - name: layer-01
     packages:
+      - path: src/hummingbird/accountsservice
+        distgit: accountsservice
       - path: src/hummingbird/anaconda-webui
         distgit: anaconda-webui
       - path: src/hummingbird/at-spi2-core
         distgit: at-spi2-core
       - path: src/hummingbird/cosmic-files
         distgit: cosmic-files
+      - path: src/hummingbird/cosmic-icon-theme
+        distgit: cosmic-icon-theme
       - path: src/hummingbird/cosmic-osk
         distgit: cosmic-osk
       - path: src/hummingbird/cosmic-screenshot
@@ -510,8 +590,6 @@ tiers:
         distgit: cxx-rust-cssparser
       - path: src/hummingbird/enchant2
         distgit: enchant2
-      - path: src/hummingbird/exiv2
-        distgit: exiv2
       - path: src/hummingbird/f45-backgrounds
         distgit: f45-backgrounds
       - path: src/hummingbird/fcft
@@ -519,15 +597,13 @@ tiers:
       - path: src/hummingbird/flac
         distgit: flac
       - path: src/deps/gnome-autoar
-      - path: src/hummingbird/gnome-browser-connector
-        distgit: gnome-browser-connector
-      - path: src/hummingbird/gnome-menus
-        distgit: gnome-menus
-      - path: src/deps/gnome-user-share
+      - path: src/hummingbird/gnome-ponytail-daemon
+        distgit: gnome-ponytail-daemon
       - path: src/hummingbird/graphene
         distgit: graphene
       - path: src/hummingbird/grub2
         distgit: grub2
+      - path: src/gnome-51/gsettings-desktop-schemas
       - path: src/hummingbird/gstreamer1
         distgit: gstreamer1
       - path: src/hummingbird/hunspell-en
@@ -536,8 +612,6 @@ tiers:
         distgit: hwinfo
       - path: src/hummingbird/iceauth
         distgit: iceauth
-      - path: src/hummingbird/ilbc
-        distgit: ilbc
       - path: src/hummingbird/json-glib
         distgit: json-glib
       - path: src/hummingbird/kde-settings
@@ -576,23 +650,20 @@ tiers:
         distgit: libdvdnav
       - path: src/hummingbird/libgee
         distgit: libgee
-      - path: src/hummingbird/libgphoto2
-        distgit: libgphoto2
+      - path: src/deps/libgexiv2
       - path: src/hummingbird/libgtop2
         distgit: libgtop2
       - path: src/hummingbird/libgudev
         distgit: libgudev
       - path: src/deps/libical
+      - path: src/hummingbird/libiec61883
+        distgit: libiec61883
       - path: src/hummingbird/libimobiledevice-glue
         distgit: libimobiledevice-glue
-      - path: src/hummingbird/libmbim
-        distgit: libmbim
+      - path: src/hummingbird/libisoburn
+        distgit: libisoburn
       - path: src/hummingbird/libmediainfo
         distgit: libmediainfo
-      - path: src/hummingbird/libphonenumber
-        distgit: libphonenumber
-      - path: src/hummingbird/libproxy
-        distgit: libproxy
       - path: src/hummingbird/librist
         distgit: librist
       - path: src/hummingbird/libsecret
@@ -605,6 +676,10 @@ tiers:
         distgit: libtalloc
       - path: src/hummingbird/libtdb
         distgit: libtdb
+      - path: src/hummingbird/libteam
+        distgit: libteam
+      - path: src/hummingbird/libthai
+        distgit: libthai
       - path: src/hummingbird/libvorbis
         distgit: libvorbis
       - path: src/xfce-wayland/libxfce4util
@@ -612,42 +687,42 @@ tiers:
         distgit: libxklavier
       - path: src/hummingbird/libxmlb
         distgit: libxmlb
-      - path: src/hummingbird/net-snmp
-        distgit: net-snmp
+      - path: src/hummingbird/llvm
+        distgit: llvm
       - path: src/hummingbird/ocean-sound-theme
         distgit: ocean-sound-theme
       - path: src/hummingbird/oo7
         distgit: oo7
       - path: src/hummingbird/openexr
         distgit: openexr
-      - path: src/hummingbird/openvpn
-        distgit: openvpn
+      - path: src/hummingbird/openrgb
+        distgit: openrgb
       - path: src/hummingbird/pandoc-cli
         distgit: pandoc-cli
       - path: src/hummingbird/playerctl
         distgit: playerctl
+      - path: src/hummingbird/pyparted
+        distgit: pyparted
       - path: src/hummingbird/python-aiosignal
         distgit: python-aiosignal
       - path: src/hummingbird/python-argcomplete
         distgit: python-argcomplete
+      - path: src/hummingbird/python-cffi
+        distgit: python-cffi
       - path: src/hummingbird/python-click-log
         distgit: python-click-log
       - path: src/hummingbird/python-click-threading
         distgit: python-click-threading
       - path: src/hummingbird/python-icalendar
         distgit: python-icalendar
-      - path: src/hummingbird/python-pydantic-core
-        distgit: python-pydantic-core
+      - path: src/hummingbird/python-pydantic
+        distgit: python-pydantic
       - path: src/hummingbird/python-urwid
         distgit: python-urwid
       - path: src/hummingbird/pyxdg
         distgit: pyxdg
       - path: src/hummingbird/qaccessibilityclient
         distgit: qaccessibilityclient
-      - path: src/hummingbird/qt6-qtimageformats
-        distgit: qt6-qtimageformats
-      - path: src/hummingbird/qt6-qtshadertools
-        distgit: qt6-qtshadertools
       - path: src/hummingbird/redhat-menus
         distgit: redhat-menus
       - path: src/hummingbird/runc
@@ -657,6 +732,8 @@ tiers:
       - path: src/deps/shaderc
       - path: src/hummingbird/sord
         distgit: sord
+      - path: src/hummingbird/spandsp
+        distgit: spandsp
       - path: src/hummingbird/speex
         distgit: speex
       - path: src/hummingbird/totem-pl-parser
@@ -667,8 +744,6 @@ tiers:
         distgit: vid.stab
       - path: src/hummingbird/wayland
         distgit: wayland
-      - path: src/hummingbird/wireplumber
-        distgit: wireplumber
       - path: src/hummingbird/xcb-util-image
         distgit: xcb-util-image
       - path: src/hummingbird/xcb-util-keysyms
@@ -688,6 +763,8 @@ tiers:
 
   - name: layer-02
     packages:
+      - path: src/hummingbird/ModemManager
+        distgit: ModemManager
       - path: src/hummingbird/bluez
         distgit: bluez
       - path: src/hummingbird/cairomm
@@ -708,20 +785,16 @@ tiers:
         distgit: cosmic-panel
       - path: src/hummingbird/cosmic-randr
         distgit: cosmic-randr
-      - path: src/hummingbird/gcr
-        distgit: gcr
-      - path: src/hummingbird/glib-networking
-        distgit: glib-networking
+      - path: src/hummingbird/ddcutil
+        distgit: ddcutil
       - path: src/hummingbird/glibmm2.4
         distgit: glibmm2.4
       - path: src/hummingbird/glibmm2.68
         distgit: glibmm2.68
-      - path: src/hummingbird/gtk4-layer-shell
-        distgit: gtk4-layer-shell
+      - path: src/hummingbird/igt-gpu-tools
+        distgit: igt-gpu-tools
       - path: src/hummingbird/iio-sensor-proxy
         distgit: iio-sensor-proxy
-      - path: src/hummingbird/intel-media-driver-free
-        distgit: intel-media-driver-free
       - path: src/hummingbird/jpegxl
         distgit: jpegxl
       - path: src/hummingbird/kf6-kguiaddons
@@ -734,50 +807,43 @@ tiers:
         distgit: libXt
       - path: src/hummingbird/libaccounts-qt
         distgit: libaccounts-qt
-      - path: src/deps/libgexiv2
+      - path: src/hummingbird/libblockdev
+        distgit: libblockdev
       - path: src/hummingbird/libgusb
         distgit: libgusb
       - path: src/hummingbird/libliftoff
         distgit: libliftoff
       - path: src/hummingbird/libmanette
         distgit: libmanette
-      - path: src/hummingbird/libqrtr-glib
-        distgit: libqrtr-glib
+      - path: src/hummingbird/libproxy
+        distgit: libproxy
+      - path: src/hummingbird/libratbag
+        distgit: libratbag
       - path: src/hummingbird/libtevent
         distgit: libtevent
       - path: src/hummingbird/libtheora
         distgit: libtheora
       - path: src/hummingbird/libusbmuxd
         distgit: libusbmuxd
-      - path: src/hummingbird/libvpl
-        distgit: libvpl
       - path: src/hummingbird/libwacom
         distgit: libwacom
       - path: src/hummingbird/ntfs-3g
         distgit: ntfs-3g
+      - path: src/deps/pango
       - path: src/hummingbird/python-aiohttp
         distgit: python-aiohttp
-      - path: src/hummingbird/python-pydantic
-        distgit: python-pydantic
-      - path: src/hummingbird/qt6-qtdeclarative
-        distgit: qt6-qtdeclarative
       - path: src/hummingbird/rpm-ostree
         distgit: rpm-ostree
-      - path: src/hummingbird/signon
-        distgit: signon
       - path: src/hummingbird/sratom
         distgit: sratom
-      - path: src/hummingbird/sso-mib
-        distgit: sso-mib
       - path: src/hummingbird/swayidle
         distgit: swayidle
-      - path: src/deps/tecla
-      - path: src/hummingbird/tesseract
-        distgit: tesseract
-      - path: src/hummingbird/udisks2
-        distgit: udisks2
+      - path: src/hummingbird/switcheroo-control
+        distgit: switcheroo-control
       - path: src/hummingbird/vulkan-loader
         distgit: vulkan-loader
+      - path: src/hummingbird/wl-clipboard
+        distgit: wl-clipboard
       - path: src/hummingbird/xcb-util-cursor
         distgit: xcb-util-cursor
       - path: src/xfce-wayland/xfconf
@@ -786,192 +852,66 @@ tiers:
     packages:
       - path: src/hummingbird/atkmm
         distgit: atkmm
-      - path: src/hummingbird/cockpit
-        distgit: cockpit
       - path: src/hummingbird/colord
         distgit: colord
-      - path: src/deps/gdk-pixbuf2
-        bootstrap: true
-      - path: src/deps/glycin
-        bootstrap: true
-      - path: src/hummingbird/kf6-bluez-qt
-        distgit: kf6-bluez-qt
-      - path: src/hummingbird/kf6-kconfig
-        distgit: kf6-kconfig
-      - path: src/hummingbird/kf6-ki18n
-        distgit: kf6-ki18n
-      - path: src/hummingbird/kf6-kimageformats
-        distgit: kf6-kimageformats
-      - path: src/hummingbird/kf6-kitemmodels
-        distgit: kf6-kitemmodels
-      - path: src/hummingbird/kf6-kquickcharts
-        distgit: kf6-kquickcharts
-      - path: src/hummingbird/kf6-networkmanager-qt
-        distgit: kf6-networkmanager-qt
-      - path: src/hummingbird/kf6-syntax-highlighting
-        distgit: kf6-syntax-highlighting
-      - path: src/hummingbird/layer-shell-qt
-        distgit: layer-shell-qt
+      - path: src/hummingbird/glib-networking
+        distgit: glib-networking
       - path: src/hummingbird/libXmu
         distgit: libXmu
-      - path: src/hummingbird/libepoxy
-        distgit: libepoxy
-        bootstrap: true
       - path: src/deps/libfprint
-      - path: src/hummingbird/libglvnd
-        distgit: libglvnd
-        bootstrap: true
       - path: src/hummingbird/libimobiledevice
         distgit: libimobiledevice
       - path: src/hummingbird/libinput
         distgit: libinput
       - path: src/hummingbird/libpcap
         distgit: libpcap
-      - path: src/hummingbird/libqmi
-        distgit: libqmi
-      - path: src/hummingbird/librsvg2
-        distgit: librsvg2
-        bootstrap: true
       - path: src/hummingbird/libshout
         distgit: libshout
-      - path: src/hummingbird/mesa
-        distgit: mesa
-        bootstrap: true
+      - path: src/hummingbird/libxml++30
+        distgit: libxml++30
       - path: src/hummingbird/pangomm
         distgit: pangomm
       - path: src/hummingbird/pangomm2.48
         distgit: pangomm2.48
       - path: src/hummingbird/python-aiohttp-oauthlib
         distgit: python-aiohttp-oauthlib
-      - path: src/hummingbird/qt6-qt5compat
-        distgit: qt6-qt5compat
-      - path: src/hummingbird/qt6-qtpositioning
-        distgit: qt6-qtpositioning
-      - path: src/hummingbird/qt6-qtquicktimeline
-        distgit: qt6-qtquicktimeline
-      - path: src/hummingbird/qt6-qttools
-        distgit: qt6-qttools
-      - path: src/hummingbird/qt6-qtvirtualkeyboard
-        distgit: qt6-qtvirtualkeyboard
-      - path: src/hummingbird/qt6-qtwebsockets
-        distgit: qt6-qtwebsockets
+      - path: src/hummingbird/python-blivet
+        distgit: python-blivet
+      - path: src/hummingbird/python3.15
+        distgit: python3.15
       - path: src/hummingbird/samba
         distgit: samba
-      - path: src/hummingbird/signon-plugin-oauth2
-        distgit: signon-plugin-oauth2
+      - path: src/hummingbird/signon
+        distgit: signon
       - path: src/hummingbird/startup-notification
         distgit: startup-notification
-      - path: src/hummingbird/xorg-x11-server
-        distgit: xorg-x11-server
-        bootstrap: true
+      - path: src/hummingbird/tesseract
+        distgit: tesseract
+      - path: src/hummingbird/udisks2
+        distgit: udisks2
       - path: src/hummingbird/xwayland-satellite
         distgit: xwayland-satellite
 
   - name: layer-04
     packages:
-      - path: src/hummingbird/ModemManager
-        distgit: ModemManager
-      - path: src/hummingbird/accounts-qml-module
-        distgit: accounts-qml-module
-      - path: src/hummingbird/appstream
-        distgit: appstream
-      - path: src/hummingbird/cosmic-comp
+      - path: src/hummingbird/cockpit
+        distgit: cockpit
       - path: src/hummingbird/cosmic-greeter
-      - path: src/hummingbird/cosmic-settings
-      - path: src/hummingbird/cosmic-workspaces
-        distgit: cosmic-workspaces
       - path: src/deps/fprintd
-      - path: src/hummingbird/gtk2
-        distgit: gtk2
-      - path: src/hummingbird/gtk3
-        distgit: gtk3
-      - path: src/hummingbird/gtkmm4.0
-        distgit: gtkmm4.0
-      - path: src/hummingbird/kdegraphics-mobipocket
-        distgit: kdegraphics-mobipocket
-      - path: src/hummingbird/kdsoap
-        distgit: kdsoap
-      - path: src/hummingbird/kf6-kcodecs
-        distgit: kf6-kcodecs
-      - path: src/hummingbird/kf6-kcolorscheme
-        distgit: kf6-kcolorscheme
-      - path: src/hummingbird/kf6-kcoreaddons
-        distgit: kf6-kcoreaddons
-      - path: src/hummingbird/kf6-kdbusaddons
-        distgit: kf6-kdbusaddons
-      - path: src/hummingbird/kf6-kdnssd
-        distgit: kf6-kdnssd
-      - path: src/hummingbird/kf6-kdoctools
-        distgit: kf6-kdoctools
-      - path: src/hummingbird/kf6-kholidays
-        distgit: kf6-kholidays
-      - path: src/hummingbird/kf6-kirigami
-        distgit: kf6-kirigami
-      - path: src/hummingbird/kf6-kitemviews
-        distgit: kf6-kitemviews
-      - path: src/hummingbird/kf6-kunitconversion
-        distgit: kf6-kunitconversion
-      - path: src/hummingbird/kf6-kuserfeedback
-        distgit: kf6-kuserfeedback
-      - path: src/hummingbird/kf6-kwidgetsaddons
-        distgit: kf6-kwidgetsaddons
-      - path: src/hummingbird/kf6-kwindowsystem
-        distgit: kf6-kwindowsystem
-      - path: src/hummingbird/kf6-solid
-        distgit: kf6-solid
       - path: src/hummingbird/libXaw
         distgit: libXaw
-      - path: src/hummingbird/libgsf
-        distgit: libgsf
-      - path: src/hummingbird/libkexiv2
-        distgit: libkexiv2
-      - path: src/hummingbird/libnotify
-        distgit: libnotify
-      - path: src/hummingbird/libplacebo
-        distgit: libplacebo
+      - path: src/hummingbird/libffado
+        distgit: libffado
       - path: src/hummingbird/libsoup3
         distgit: libsoup3
-      - path: src/hummingbird/nanosvg
-        distgit: nanosvg
-      - path: src/hummingbird/niri
-      - path: src/hummingbird/openxr
-        distgit: openxr
-      - path: src/hummingbird/poly2tri
-        distgit: poly2tri
-      - path: src/hummingbird/pop-launcher
-        distgit: pop-launcher
-      - path: src/hummingbird/qca
-        distgit: qca
-      - path: src/hummingbird/qcoro
-        distgit: qcoro
-      - path: src/hummingbird/qt6-qtlocation
-        distgit: qt6-qtlocation
-      - path: src/hummingbird/qt6-qtwayland
-        distgit: qt6-qtwayland
-      - path: src/hummingbird/qt6-qtwebchannel
-        distgit: qt6-qtwebchannel
-      - path: src/hummingbird/qtkeychain
-        distgit: qtkeychain
-      - path: src/hummingbird/quickshell
-        distgit: quickshell
-      - path: src/hummingbird/sddm
-      - path: src/hummingbird/swaybg
-        distgit: swaybg
-      - path: src/hummingbird/swaylock
-        distgit: swaylock
+      - path: src/hummingbird/signon-plugin-oauth2
+        distgit: signon-plugin-oauth2
       - path: src/hummingbird/upower
         distgit: upower
-      - path: src/hummingbird/usbmuxd
-        distgit: usbmuxd
-      - path: src/hummingbird/v4l-utils
-        distgit: v4l-utils
       - path: src/hummingbird/vdirsyncer
         distgit: vdirsyncer
-      - path: src/hummingbird/xdg-desktop-portal-cosmic
       - path: src/hummingbird/xhost
         distgit: xhost
-      - path: src/hummingbird/xorg-x11-drv-libinput
-        distgit: xorg-x11-drv-libinput
       - path: src/hummingbird/xorg-x11-xauth
         distgit: xorg-x11-xauth
       - path: src/hummingbird/xrdb
@@ -981,318 +921,609 @@ tiers:
 
   - name: layer-05
     packages:
-      - path: src/hummingbird/assimp
-        distgit: assimp
-      - path: src/hummingbird/blueman
-        distgit: blueman
-      - path: src/deps/colord-gtk
-      - path: src/deps/flatpak
-      - path: src/hummingbird/fuzzel
-        distgit: fuzzel
-      - path: src/hummingbird/gcr3
-        distgit: gcr3
-      - path: src/hummingbird/geoclue2
-        distgit: geoclue2
       - path: src/hummingbird/geocode-glib
         distgit: geocode-glib
+      - path: src/hummingbird/osinfo-db-tools
+        distgit: osinfo-db-tools
+      - path: src/hummingbird/passim
+        distgit: passim
+      - path: src/hummingbird/xmessage
+        distgit: xmessage
+
+  - name: layer-06
+    packages:
+      - path: src/hummingbird/fwupd
+        distgit: fwupd
+      - path: src/hummingbird/libgweather
+        distgit: libgweather
+      - path: src/hummingbird/osinfo-db
+        distgit: osinfo-db
+
+  - name: layer-07
+    packages:
+      - path: src/hummingbird/SDL3
+        distgit: SDL3
+        bootstrap: true
+      - path: src/hummingbird/appstream
+        distgit: appstream
+        bootstrap: true
+      - path: src/hummingbird/chromaprint
+        distgit: chromaprint
+        bootstrap: true
+      - path: src/hummingbird/codec2
+        distgit: codec2
+        bootstrap: true
+      - path: src/hummingbird/ffmpeg
+        distgit: ffmpeg
+        bootstrap: true
+      - path: src/hummingbird/flite
+        distgit: flite
+        bootstrap: true
+      - path: src/hummingbird/game-music-emu
+        distgit: game-music-emu
+        bootstrap: true
+      - path: src/hummingbird/gcr
+        distgit: gcr
+        bootstrap: true
+      - path: src/deps/gdk-pixbuf2
+        bootstrap: true
+      - path: src/hummingbird/geoclue2
+        distgit: geoclue2
+        bootstrap: true
+      - path: src/deps/glycin
+        bootstrap: true
+      - path: src/gnome-51/gnome-desktop3
+        bootstrap: true
+      - path: src/gnome-51/gnome-settings-daemon
+        bootstrap: true
+      - path: src/hummingbird/gssdp
+        distgit: gssdp
+        bootstrap: true
+      - path: src/hummingbird/gstreamer1-plugins-bad-free
+        distgit: gstreamer1-plugins-bad-free
+        bootstrap: true
+      - path: src/hummingbird/gstreamer1-plugins-base
+        distgit: gstreamer1-plugins-base
+        bootstrap: true
+      - path: src/hummingbird/gtk2
+        distgit: gtk2
+        bootstrap: true
+      - path: src/hummingbird/gtk3
+        distgit: gtk3
+        bootstrap: true
+      - path: src/gnome-51/gtk4
+        bootstrap: true
+      - path: src/hummingbird/gupnp
+        distgit: gupnp
+        bootstrap: true
+      - path: src/hummingbird/gupnp-igd
+        distgit: gupnp-igd
+        bootstrap: true
+      - path: src/hummingbird/ibus
+        distgit: ibus
+        bootstrap: true
+      - path: src/hummingbird/jack-audio-connection-kit
+        distgit: jack-audio-connection-kit
+        bootstrap: true
+      - path: src/hummingbird/lame
+        distgit: lame
+        bootstrap: true
+      - path: src/gnome-51/libadwaita
+        bootstrap: true
+      - path: src/hummingbird/libbs2b
+        distgit: libbs2b
+        bootstrap: true
+      - path: src/hummingbird/libcamera
+        distgit: libcamera
+        bootstrap: true
+      - path: src/hummingbird/libcanberra
+        distgit: libcanberra
+        bootstrap: true
+      - path: src/hummingbird/libdbusmenu
+        distgit: libdbusmenu
+        bootstrap: true
+      - path: src/deps/libdecor
+        bootstrap: true
+      - path: src/hummingbird/libepoxy
+        distgit: libepoxy
+        bootstrap: true
+      - path: src/hummingbird/libglvnd
+        distgit: libglvnd
+        bootstrap: true
+      - path: src/hummingbird/libheif
+        distgit: libheif
+        bootstrap: true
+      - path: src/hummingbird/libnice
+        distgit: libnice
+        bootstrap: true
+      - path: src/hummingbird/libnotify
+        distgit: libnotify
+        bootstrap: true
+      - path: src/hummingbird/libopenmpt
+        distgit: libopenmpt
+        bootstrap: true
+      - path: src/hummingbird/libosinfo
+        distgit: libosinfo
+      - path: src/hummingbird/libplacebo
+        distgit: libplacebo
+        bootstrap: true
+      - path: src/hummingbird/librsvg2
+        distgit: librsvg2
+        bootstrap: true
+      - path: src/hummingbird/libsamplerate
+        distgit: libsamplerate
+        bootstrap: true
+      - path: src/hummingbird/libsndfile
+        distgit: libsndfile
+        bootstrap: true
+      - path: src/hummingbird/libva
+        distgit: libva
+        bootstrap: true
+      - path: src/hummingbird/lilv
+        distgit: lilv
+        bootstrap: true
+      - path: src/hummingbird/mesa
+        distgit: mesa
+        bootstrap: true
+      - path: src/hummingbird/mesa-libGLU
+        distgit: mesa-libGLU
+        bootstrap: true
+      - path: src/hummingbird/mpg123
+        distgit: mpg123
+        bootstrap: true
+      - path: src/gnome-51/mutter
+        bootstrap: true
+      - path: src/deps/pipewire
+        bootstrap: true
+      - path: src/hummingbird/pulseaudio
+        distgit: pulseaudio
+        bootstrap: true
+      - path: src/hummingbird/qt6-qt5compat
+        distgit: qt6-qt5compat
+        bootstrap: true
+      - path: src/hummingbird/qt6-qtbase
+        distgit: qt6-qtbase
+        bootstrap: true
+      - path: src/hummingbird/qt6-qtdeclarative
+        distgit: qt6-qtdeclarative
+        bootstrap: true
+      - path: src/hummingbird/qt6-qtshadertools
+        distgit: qt6-qtshadertools
+        bootstrap: true
+      - path: src/hummingbird/qt6-qttools
+        distgit: qt6-qttools
+        bootstrap: true
+      - path: src/hummingbird/rubberband
+        distgit: rubberband
+        bootstrap: true
+      - path: src/hummingbird/sbc
+        distgit: sbc
+        bootstrap: true
+      - path: src/hummingbird/sdl2-compat
+        distgit: sdl2-compat
+        bootstrap: true
+      - path: src/hummingbird/twolame
+        distgit: twolame
+        bootstrap: true
+      - path: src/hummingbird/v4l-utils
+        distgit: v4l-utils
+        bootstrap: true
+      - path: src/hummingbird/xorg-x11-server
+        distgit: xorg-x11-server
+        bootstrap: true
+      - path: src/hummingbird/xorg-x11-server-Xwayland
+        distgit: xorg-x11-server-Xwayland
+        bootstrap: true
+
+  - name: layer-08
+    packages:
+      - path: src/hummingbird/accounts-qml-module
+        distgit: accounts-qml-module
+      - path: src/hummingbird/adwaita-icon-theme
+        distgit: adwaita-icon-theme
+      - path: src/hummingbird/adwaita-icon-theme-legacy
+        distgit: adwaita-icon-theme-legacy
+      - path: src/hummingbird/alsa-tools
+        distgit: alsa-tools
+      - path: src/hummingbird/anaconda
+        distgit: anaconda
+      - path: src/hummingbird/blueman
+        distgit: blueman
+      - path: src/hummingbird/cava
+        distgit: cava
+      - path: src/deps/colord-gtk
+      - path: src/hummingbird/cosmic-applets
+        distgit: cosmic-applets
+      - path: src/hummingbird/cosmic-comp
+      - path: src/hummingbird/cosmic-osd
+        distgit: cosmic-osd
+      - path: src/hummingbird/cosmic-settings
+      - path: src/hummingbird/cosmic-settings-daemon
+        distgit: cosmic-settings-daemon
+      - path: src/hummingbird/cosmic-workspaces
+        distgit: cosmic-workspaces
+      - path: src/hummingbird/fastfetch
+        distgit: fastfetch
+      - path: src/deps/flatpak
+        bootstrap: true
+      - path: src/hummingbird/gcr3
+        distgit: gcr3
       - path: src/gnome-51/gjs
-      - path: src/hummingbird/gnome-color-manager
-        distgit: gnome-color-manager
       - path: src/hummingbird/gnome-icon-theme
         distgit: gnome-icon-theme
-      - path: src/hummingbird/gnome-system-monitor
-        distgit: gnome-system-monitor
+      - path: src/gnome-51/gnome-session
+      - path: src/hummingbird/gnome-shell-extension-gsconnect
+        distgit: gnome-shell-extension-gsconnect
+      - path: src/hummingbird/gnome-tweaks
+        distgit: gnome-tweaks
       - path: src/hummingbird/gpsd
         distgit: gpsd
       - path: src/hummingbird/granite
         distgit: granite
+      - path: src/deps/gsound
       - path: src/hummingbird/gspell
         distgit: gspell
-      - path: src/hummingbird/gssdp
-        distgit: gssdp
-      - path: src/hummingbird/gstreamer1-plugins-base
-        distgit: gstreamer1-plugins-base
+      - path: src/hummingbird/gstreamer1-plugins-good
+        distgit: gstreamer1-plugins-good
       - path: src/xfce-wayland/gtk-layer-shell
+      - path: src/hummingbird/gtk4-layer-shell
+        distgit: gtk4-layer-shell
       - path: src/hummingbird/gtkmm3.0
         distgit: gtkmm3.0
+      - path: src/hummingbird/gtkmm4.0
+        distgit: gtkmm4.0
       - path: src/hummingbird/gtksourceview4
         distgit: gtksourceview4
+      - path: src/hummingbird/ibus-unikey
+        distgit: ibus-unikey
+      - path: src/hummingbird/intel-media-driver-free
+        distgit: intel-media-driver-free
+      - path: src/hummingbird/intel-mediasdk
+        distgit: intel-mediasdk
+      - path: src/hummingbird/intel-vpl-gpu-rt
+        distgit: intel-vpl-gpu-rt
+      - path: src/hummingbird/kdegraphics-mobipocket
+        distgit: kdegraphics-mobipocket
+      - path: src/hummingbird/kdsoap
+        distgit: kdsoap
+      - path: src/hummingbird/kf6-bluez-qt
+        distgit: kf6-bluez-qt
+      - path: src/hummingbird/kf6-kcodecs
+        distgit: kf6-kcodecs
+      - path: src/hummingbird/kf6-kconfig
+        distgit: kf6-kconfig
+      - path: src/hummingbird/kf6-kcoreaddons
+        distgit: kf6-kcoreaddons
+      - path: src/hummingbird/kf6-kdbusaddons
+        distgit: kf6-kdbusaddons
+      - path: src/hummingbird/kf6-kdnssd
+        distgit: kf6-kdnssd
+      - path: src/hummingbird/kf6-kholidays
+        distgit: kf6-kholidays
+      - path: src/hummingbird/kf6-ki18n
+        distgit: kf6-ki18n
+      - path: src/hummingbird/kf6-kimageformats
+        distgit: kf6-kimageformats
+      - path: src/hummingbird/kf6-kirigami
+        distgit: kf6-kirigami
+      - path: src/hummingbird/kf6-kitemmodels
+        distgit: kf6-kitemmodels
+      - path: src/hummingbird/kf6-kitemviews
+        distgit: kf6-kitemviews
+      - path: src/hummingbird/kf6-kquickcharts
+        distgit: kf6-kquickcharts
+      - path: src/hummingbird/kf6-kuserfeedback
+        distgit: kf6-kuserfeedback
+      - path: src/hummingbird/kf6-kwidgetsaddons
+        distgit: kf6-kwidgetsaddons
+      - path: src/hummingbird/kf6-kwindowsystem
+        distgit: kf6-kwindowsystem
+      - path: src/hummingbird/kf6-networkmanager-qt
+        distgit: kf6-networkmanager-qt
+      - path: src/hummingbird/kf6-solid
+        distgit: kf6-solid
+      - path: src/hummingbird/kf6-sonnet
+        distgit: kf6-sonnet
+      - path: src/hummingbird/kf6-syntax-highlighting
+        distgit: kf6-syntax-highlighting
+      - path: src/hummingbird/kwayland
+        distgit: kwayland
+      - path: src/hummingbird/layer-shell-qt
+        distgit: layer-shell-qt
+      - path: src/hummingbird/libao
+        distgit: libao
+      - path: src/hummingbird/libappindicator
+        distgit: libappindicator
+      - path: src/hummingbird/libayatana-ido
+        distgit: libayatana-ido
+      - path: src/hummingbird/libgsf
+        distgit: libgsf
+      - path: src/hummingbird/libgxps
+        distgit: libgxps
+      - path: src/hummingbird/libkexiv2
+        distgit: libkexiv2
+      - path: src/hummingbird/libnma
+        distgit: libnma
+      - path: src/hummingbird/libportal
+        distgit: libportal
+      - path: src/hummingbird/libreport
+        distgit: libreport
+      - path: src/hummingbird/libva-utils
+        distgit: libva-utils
+      - path: src/hummingbird/libvpl
+        distgit: libvpl
+      - path: src/hummingbird/libwnck3
+        distgit: libwnck3
+      - path: src/xfce-wayland/libxfce4ui
+      - path: src/deps/malcontent
+        bootstrap: true
+      - path: src/hummingbird/mozc
+        distgit: mozc
+      - path: src/hummingbird/nanosvg
+        distgit: nanosvg
+      - path: src/hummingbird/niri
+      - path: src/hummingbird/openxr
+        distgit: openxr
+      - path: src/hummingbird/pcaudiolib
+        distgit: pcaudiolib
+      - path: src/hummingbird/plymouth
+        distgit: plymouth
+      - path: src/hummingbird/poly2tri
+        distgit: poly2tri
+      - path: src/hummingbird/pop-launcher
+        distgit: pop-launcher
+      - path: src/hummingbird/pyatspi
+        distgit: pyatspi
+      - path: src/hummingbird/pygobject3
+        distgit: pygobject3
+      - path: src/hummingbird/qca
+        distgit: qca
+      - path: src/hummingbird/qt6-qtimageformats
+        distgit: qt6-qtimageformats
+      - path: src/hummingbird/qt6-qtquicktimeline
+        distgit: qt6-qtquicktimeline
+      - path: src/hummingbird/qt6-qtserialport
+        distgit: qt6-qtserialport
+      - path: src/hummingbird/qt6-qtvirtualkeyboard
+        distgit: qt6-qtvirtualkeyboard
+      - path: src/hummingbird/qt6-qtwayland
+        distgit: qt6-qtwayland
+      - path: src/hummingbird/qt6-qtwebsockets
+        distgit: qt6-qtwebsockets
+      - path: src/hummingbird/qtkeychain
+        distgit: qtkeychain
+      - path: src/hummingbird/quickshell
+        distgit: quickshell
+      - path: src/hummingbird/rest
+        distgit: rest
+      - path: src/hummingbird/sddm
+      - path: src/hummingbird/swaybg
+        distgit: swaybg
+      - path: src/hummingbird/swaylock
+        distgit: swaylock
+      - path: src/deps/tecla
+      - path: src/hummingbird/unity-gtk-module
+        distgit: unity-gtk-module
+      - path: src/gnome-51/vte291
+      - path: src/hummingbird/waypipe
+        distgit: waypipe
+      - path: src/hummingbird/webkitgtk
+        distgit: webkitgtk
+      - path: src/hummingbird/wireplumber
+        distgit: wireplumber
+      - path: src/hummingbird/wlroots
+        distgit: wlroots
+      - path: src/hummingbird/xdg-desktop-portal-cosmic
+      - path: src/hummingbird/xdg-user-dirs-gtk
+        distgit: xdg-user-dirs-gtk
+      - path: src/hummingbird/xorg-x11-drv-libinput
+        distgit: xorg-x11-drv-libinput
+      - path: src/hummingbird/zenity
+        distgit: zenity
+
+  - name: layer-09
+    packages:
+      - path: src/hummingbird/SwayNotificationCenter
+      - path: src/hummingbird/assimp
+        distgit: assimp
+      - path: src/hummingbird/cage
+        distgit: cage
+      - path: src/hummingbird/cosmic-initial-setup
+        distgit: cosmic-initial-setup
+      - path: src/hummingbird/espeak-ng
+        distgit: espeak-ng
+      - path: src/xfce-wayland/exo
+      - path: src/hummingbird/fuzzel
+        distgit: fuzzel
+      - path: src/xfce-wayland/garcon
+      - path: src/gnome-51/gdm
+      - path: src/hummingbird/gnome-bluetooth
+        distgit: gnome-bluetooth
+      - path: src/hummingbird/gnome-keyring
+        distgit: gnome-keyring
+      - path: src/gnome-51/gnome-online-accounts
+      - path: src/xfce-wayland/gtkgreet
+      - path: src/hummingbird/input-remapper
+        distgit: input-remapper
       - path: src/hummingbird/kdecoration
         distgit: kdecoration
       - path: src/hummingbird/kdsoap-ws-discovery-client
         distgit: kdsoap-ws-discovery-client
       - path: src/hummingbird/kf6-kauth
         distgit: kf6-kauth
+      - path: src/hummingbird/kf6-kcolorscheme
+        distgit: kf6-kcolorscheme
       - path: src/hummingbird/kf6-kcompletion
         distgit: kf6-kcompletion
-      - path: src/hummingbird/kf6-kconfigwidgets
-        distgit: kf6-kconfigwidgets
       - path: src/hummingbird/kf6-kcrash
         distgit: kf6-kcrash
-      - path: src/hummingbird/kf6-kpackage
-        distgit: kf6-kpackage
+      - path: src/hummingbird/kf6-kdoctools
+        distgit: kf6-kdoctools
+      - path: src/hummingbird/kf6-kfilemetadata
+        distgit: kf6-kfilemetadata
+      - path: src/hummingbird/kf6-knotifications
+        distgit: kf6-knotifications
       - path: src/hummingbird/kf6-kpty
         distgit: kf6-kpty
       - path: src/hummingbird/kf6-kstatusnotifieritem
         distgit: kf6-kstatusnotifieritem
-      - path: src/hummingbird/kf6-ksvg
-        distgit: kf6-ksvg
-      - path: src/hummingbird/kf6-sonnet
-        distgit: kf6-sonnet
-      - path: src/hummingbird/knighttime
-        distgit: knighttime
-      - path: src/hummingbird/kwayland
-        distgit: kwayland
-      - path: src/hummingbird/libayatana-ido
-        distgit: libayatana-ido
-      - path: src/hummingbird/libdbusmenu
-        distgit: libdbusmenu
-      - path: src/deps/libdecor
-      - path: src/hummingbird/libgxps
-        distgit: libgxps
-      - path: src/hummingbird/libhandy
-        distgit: libhandy
-      - path: src/hummingbird/libkscreen
-        distgit: libkscreen
-      - path: src/hummingbird/libnma
-        distgit: libnma
-      - path: src/hummingbird/libportal
-        distgit: libportal
-      - path: src/hummingbird/libwnck3
-        distgit: libwnck3
-      - path: src/xfce-wayland/libxfce4ui
-      - path: src/hummingbird/osinfo-db-tools
-        distgit: osinfo-db-tools
-      - path: src/hummingbird/passim
-        distgit: passim
-      - path: src/hummingbird/pinentry
-        distgit: pinentry
-      - path: src/hummingbird/plasma-activities
-        distgit: plasma-activities
-      - path: src/hummingbird/plymouth
-        distgit: plymouth
-      - path: src/hummingbird/pyatspi
-        distgit: pyatspi
-      - path: src/hummingbird/rest
-        distgit: rest
-      - path: src/hummingbird/sane-backends
-        distgit: sane-backends
-      - path: src/hummingbird/stoken
-        distgit: stoken
-      - path: src/hummingbird/unity-gtk-module
-        distgit: unity-gtk-module
-      - path: src/gnome-51/vte291
-      - path: src/hummingbird/xdg-desktop-portal-gtk
-        distgit: xdg-desktop-portal-gtk
-      - path: src/hummingbird/xdg-user-dirs-gtk
-        distgit: xdg-user-dirs-gtk
-      - path: src/hummingbird/xmessage
-        distgit: xmessage
-
-  - name: layer-06
-    packages:
-      - path: src/hummingbird/NetworkManager-openvpn
-        distgit: NetworkManager-openvpn
-      - path: src/hummingbird/NetworkManager-ssh
-        distgit: NetworkManager-ssh
-      - path: src/hummingbird/cosmic-initial-setup
-        distgit: cosmic-initial-setup
-      - path: src/xfce-wayland/exo
-      - path: src/hummingbird/fwupd
-        distgit: fwupd
-      - path: src/xfce-wayland/garcon
-      - path: src/hummingbird/gnome-keyring
-        distgit: gnome-keyring
-      - path: src/gnome-51/gnome-online-accounts
-      - path: src/xfce-wayland/gtkgreet
-      - path: src/hummingbird/gupnp
-        distgit: gupnp
-      - path: src/hummingbird/hplip
-        distgit: hplip
-      - path: src/hummingbird/ibus
-        distgit: ibus
-      - path: src/hummingbird/kf6-kglobalaccel
-        distgit: kf6-kglobalaccel
-      - path: src/hummingbird/kf6-kiconthemes
-        distgit: kf6-kiconthemes
-      - path: src/hummingbird/kf6-kservice
-        distgit: kf6-kservice
-      - path: src/hummingbird/lame
-        distgit: lame
-        bootstrap: true
+      - path: src/hummingbird/kf6-kunitconversion
+        distgit: kf6-kunitconversion
+      - path: src/hummingbird/kpipewire
+        distgit: kpipewire
       - path: src/hummingbird/libayatana-indicator
         distgit: libayatana-indicator
-      - path: src/hummingbird/libgweather
-        distgit: libgweather
-      - path: src/hummingbird/libsndfile
-        distgit: libsndfile
-        bootstrap: true
+      - path: src/hummingbird/libkscreen
+        distgit: libkscreen
       - path: src/xfce-wayland/libxfce4windowing
+      - path: src/deps/localsearch
       - path: src/xfce-wayland/mousepad
-      - path: src/hummingbird/mpg123
-        distgit: mpg123
-        bootstrap: true
-      - path: src/hummingbird/network-manager-applet
-        distgit: network-manager-applet
-      - path: src/hummingbird/openconnect
-        distgit: openconnect
-      - path: src/hummingbird/osinfo-db
-        distgit: osinfo-db
-      - path: src/hummingbird/plasma-activities-stats
-        distgit: plasma-activities-stats
+      - path: src/hummingbird/pavucontrol
+        distgit: pavucontrol
+      - path: src/hummingbird/plasma-activities
+        distgit: plasma-activities
       - path: src/gnome-51/ptyxis
-      - path: src/hummingbird/pulseaudio
-        distgit: pulseaudio
-        bootstrap: true
-      - path: src/hummingbird/qt6-qtquick3d
-        distgit: qt6-qtquick3d
-      - path: src/hummingbird/sane-airscan
-        distgit: sane-airscan
+      - path: src/hummingbird/python-meh
+        distgit: python-meh
+      - path: src/hummingbird/qcoro
+        distgit: qcoro
+      - path: src/hummingbird/qt6-qtpositioning
+        distgit: qt6-qtpositioning
+      - path: src/hummingbird/qt6-qtwebchannel
+        distgit: qt6-qtwebchannel
       - path: src/xfce-wayland/tumbler
+      - path: src/hummingbird/waybar
+        distgit: waybar
+      - path: src/gnome-51/xdg-desktop-portal
       - path: src/hummingbird/xfce-polkit
         distgit: xfce-polkit
       - path: src/xfce-wayland/xfce4-terminal
       - path: src/hummingbird/xfwm4
         distgit: xfwm4
-      - path: src/hummingbird/xorg-x11-server-Xwayland
-        distgit: xorg-x11-server-Xwayland
 
-  - name: layer-07
+  - name: layer-10
     packages:
-      - path: src/hummingbird/SDL3
-        distgit: SDL3
-      - path: src/hummingbird/SwayNotificationCenter
-      - path: src/hummingbird/cava
-        distgit: cava
-      - path: src/hummingbird/cosmic-applets
-        distgit: cosmic-applets
-      - path: src/hummingbird/cosmic-osd
-        distgit: cosmic-osd
-      - path: src/hummingbird/cosmic-settings-daemon
-        distgit: cosmic-settings-daemon
+      - path: src/deps/evolution-data-server
       - path: src/hummingbird/firefox
         distgit: firefox
-      - path: src/hummingbird/flite
-        distgit: flite
-      - path: src/hummingbird/gupnp-igd
-        distgit: gupnp-igd
+      - path: src/gnome-51/gnome-control-center
+      - path: src/hummingbird/kf6-kconfigwidgets
+        distgit: kf6-kconfigwidgets
+      - path: src/hummingbird/kf6-kglobalaccel
+        distgit: kf6-kglobalaccel
+      - path: src/hummingbird/kf6-kjobwidgets
+        distgit: kf6-kjobwidgets
+      - path: src/hummingbird/kf6-kpackage
+        distgit: kf6-kpackage
+      - path: src/hummingbird/kf6-kservice
+        distgit: kf6-kservice
+      - path: src/hummingbird/kf6-ksvg
+        distgit: kf6-ksvg
+      - path: src/hummingbird/knighttime
+        distgit: knighttime
+      - path: src/hummingbird/kwrited
+        distgit: kwrited
+      - path: src/hummingbird/libayatana-appindicator
+        distgit: libayatana-appindicator
+      - path: src/hummingbird/msgraph
+        distgit: msgraph
+      - path: src/gnome-51/nautilus
+      - path: src/hummingbird/plasma-activities-stats
+        distgit: plasma-activities-stats
+      - path: src/hummingbird/qt6-qtlocation
+        distgit: qt6-qtlocation
+      - path: src/hummingbird/qt6-qtquick3d
+        distgit: qt6-qtquick3d
+      - path: src/xfce-wayland/ristretto
+      - path: src/hummingbird/speech-dispatcher
+        distgit: speech-dispatcher
+      - path: src/gnome-51/xdg-desktop-portal-gnome
+      - path: src/hummingbird/xdg-desktop-portal-gtk
+        distgit: xdg-desktop-portal-gtk
+      - path: src/xfce-wayland/xfce4-panel
+      - path: src/xfce-wayland/xfce4-session
+      - path: src/xfce-wayland/xfce4-settings
+
+  - name: layer-11
+    packages:
+      - path: src/hummingbird/Thunar
+        distgit: Thunar
+      - path: src/hummingbird/brltty
+        distgit: brltty
+      - path: src/hummingbird/evolution-ews
+        distgit: evolution-ews
+      - path: src/gnome-51/gnome-shell
+      - path: src/hummingbird/gvfs
+        distgit: gvfs
       - path: src/hummingbird/kf6-kded
         distgit: kf6-kded
       - path: src/hummingbird/kf6-kdesu
         distgit: kf6-kdesu
+      - path: src/hummingbird/kf6-kiconthemes
+        distgit: kf6-kiconthemes
+      - path: src/hummingbird/kf6-kwallet
+        distgit: kf6-kwallet
+      - path: src/hummingbird/nautilus-python
+        distgit: nautilus-python
+      - path: src/hummingbird/network-manager-applet
+        distgit: network-manager-applet
+      - path: src/hummingbird/qt6-qtmultimedia
+        distgit: qt6-qtmultimedia
+      - path: src/hummingbird/qt6-qtwebengine
+        distgit: qt6-qtwebengine
+      - path: src/xfce-wayland/xfce4-whiskermenu-plugin
+
+  - name: layer-12
+    packages:
       - path: src/hummingbird/kf6-kirigami-addons
         distgit: kf6-kirigami-addons
       - path: src/hummingbird/kf6-kxmlgui
         distgit: kf6-kxmlgui
+      - path: src/hummingbird/kf6-prison
+        distgit: kf6-prison
       - path: src/hummingbird/kf6-qqc2-desktop-style
         distgit: kf6-qqc2-desktop-style
-      - path: src/hummingbird/libao
-        distgit: libao
-      - path: src/hummingbird/libbs2b
-        distgit: libbs2b
-      - path: src/hummingbird/libcanberra
-        distgit: libcanberra
-      - path: src/hummingbird/libopenmpt
-        distgit: libopenmpt
-      - path: src/hummingbird/libosinfo
-        distgit: libosinfo
-      - path: src/hummingbird/libsamplerate
-        distgit: libsamplerate
-      - path: src/hummingbird/lilv
-        distgit: lilv
-      - path: src/hummingbird/msgraph
-        distgit: msgraph
-      - path: src/hummingbird/pcaudiolib
-        distgit: pcaudiolib
-      - path: src/hummingbird/qqc2-breeze-style
-        distgit: qqc2-breeze-style
-      - path: src/hummingbird/qt6ct
-        distgit: qt6ct
-      - path: src/xfce-wayland/ristretto
-      - path: src/hummingbird/twolame
-        distgit: twolame
-      - path: src/hummingbird/waybar
-        distgit: waybar
-      - path: src/hummingbird/wlroots
-        distgit: wlroots
-      - path: src/xfce-wayland/xfce4-panel
-      - path: src/xfce-wayland/xfce4-session
-
-  - name: layer-08
-    packages:
-      - path: src/hummingbird/Thunar
-        distgit: Thunar
-      - path: src/hummingbird/cage
-        distgit: cage
-      - path: src/hummingbird/codec2
-        distgit: codec2
-      - path: src/hummingbird/espeak-ng
-        distgit: espeak-ng
-      - path: src/hummingbird/freerdp
-        distgit: freerdp
-      - path: src/hummingbird/gnome-disk-utility
-        distgit: gnome-disk-utility
-      - path: src/deps/gsound
-      - path: src/hummingbird/gstreamer1-plugins-good
-        distgit: gstreamer1-plugins-good
-      - path: src/hummingbird/kf6-kbookmarks
-        distgit: kf6-kbookmarks
-      - path: src/hummingbird/kf6-knotifications
-        distgit: kf6-knotifications
-      - path: src/hummingbird/libnice
-        distgit: libnice
-      - path: src/hummingbird/pavucontrol
-        distgit: pavucontrol
-      - path: src/hummingbird/rubberband
-        distgit: rubberband
-      - path: src/hummingbird/sdl2-compat
-        distgit: sdl2-compat
-      - path: src/xfce-wayland/xfce4-settings
-      - path: src/xfce-wayland/xfce4-whiskermenu-plugin
-
-  - name: layer-09
-    packages:
-      - path: src/hummingbird/game-music-emu
-        distgit: game-music-emu
-      - path: src/hummingbird/gnome-bluetooth
-        distgit: gnome-bluetooth
-      - path: src/hummingbird/kf6-kjobwidgets
-        distgit: kf6-kjobwidgets
-      - path: src/hummingbird/kf6-kwallet
-        distgit: kf6-kwallet
-      - path: src/hummingbird/kwrited
-        distgit: kwrited
-      - path: src/hummingbird/speech-dispatcher
-        distgit: speech-dispatcher
-      - path: src/xfce-wayland/xfdesktop
-
-  - name: layer-10
-    packages:
-      - path: src/hummingbird/brltty
-        distgit: brltty
-      - path: src/hummingbird/chromaprint
-        distgit: chromaprint
-        bootstrap: true
-      - path: src/hummingbird/ffmpeg
-        distgit: ffmpeg
-        bootstrap: true
-      - path: src/hummingbird/kf6-kio
-        distgit: kf6-kio
       - path: src/hummingbird/ksshaskpass
         distgit: ksshaskpass
+      - path: src/gnome-51/orca
+      - path: src/hummingbird/qqc2-breeze-style
+        distgit: qqc2-breeze-style
+      - path: src/hummingbird/qt6-qtspeech
+        distgit: qt6-qtspeech
+      - path: src/hummingbird/qt6-qtwebview
+        distgit: qt6-qtwebview
+      - path: src/hummingbird/qt6ct
+        distgit: qt6ct
+      - path: src/xfce-wayland/xfdesktop
 
-  - name: layer-11
+  - name: layer-13
     packages:
-      - path: src/hummingbird/gstreamer1-plugins-bad-free
-        distgit: gstreamer1-plugins-bad-free
+      - path: src/hummingbird/kf6-kbookmarks
+        distgit: kf6-kbookmarks
+      - path: src/hummingbird/kf6-ktextwidgets
+        distgit: kf6-ktextwidgets
+      - path: src/hummingbird/slitherer
+        distgit: slitherer
+
+  - name: layer-14
+    packages:
+      - path: src/hummingbird/kf6-kio
+        distgit: kf6-kio
+
+  - name: layer-15
+    packages:
       - path: src/hummingbird/kactivitymanagerd
         distgit: kactivitymanagerd
+      - path: src/hummingbird/kf6-baloo
+        distgit: kf6-baloo
       - path: src/hummingbird/kf6-kcmutils
         distgit: kf6-kcmutils
       - path: src/hummingbird/kf6-kdeclarative
         distgit: kf6-kdeclarative
-      - path: src/hummingbird/kf6-kfilemetadata
-        distgit: kf6-kfilemetadata
+      - path: src/hummingbird/kf6-knotifyconfig
+        distgit: kf6-knotifyconfig
+      - path: src/hummingbird/kf6-kparts
+        distgit: kf6-kparts
       - path: src/hummingbird/kf6-krunner
         distgit: kf6-krunner
       - path: src/hummingbird/kf6-syndication
@@ -1301,127 +1532,81 @@ tiers:
         distgit: kglobalacceld
       - path: src/hummingbird/kmenuedit
         distgit: kmenuedit
-      - path: src/hummingbird/kpipewire
-        distgit: kpipewire
-      - path: src/hummingbird/libvncserver
-        distgit: libvncserver
-      - path: src/deps/localsearch
-      - path: src/gnome-51/orca
-      - path: src/hummingbird/plasma-integration
-        distgit: plasma-integration
-      - path: src/hummingbird/qt6-qtwebengine
-        distgit: qt6-qtwebengine
-
-  - name: layer-12
-    packages:
-      - path: src/hummingbird/gnome-remote-desktop
-        distgit: gnome-remote-desktop
-      - path: src/hummingbird/kaccounts-integration
-        distgit: kaccounts-integration
-      - path: src/hummingbird/kf6-baloo
-        distgit: kf6-baloo
-      - path: src/gnome-51/nautilus
-      - path: src/hummingbird/polkit-kde
-        distgit: polkit-kde
-      - path: src/hummingbird/qt6-qtmultimedia
-        distgit: qt6-qtmultimedia
-      - path: src/hummingbird/qt6-qtwebview
-        distgit: qt6-qtwebview
-      - path: src/hummingbird/webkitgtk
-        distgit: webkitgtk
-      - path: src/hummingbird/xdg-desktop-portal-kde
-
-  - name: layer-13
-    packages:
-      - path: src/hummingbird/NetworkManager-openconnect
-        distgit: NetworkManager-openconnect
-      - path: src/hummingbird/baloo-widgets
-        distgit: baloo-widgets
-      - path: src/deps/evolution-data-server
-      - path: src/gnome-51/gnome-initial-setup
-      - path: src/hummingbird/kf6-prison
-        distgit: kf6-prison
-      - path: src/hummingbird/nautilus-python
-        distgit: nautilus-python
-      - path: src/hummingbird/qt6-qtspeech
-        distgit: qt6-qtspeech
-      - path: src/hummingbird/yelp
-        distgit: yelp
-
-  - name: layer-14
-    packages:
-      - path: src/hummingbird/evolution-ews
-        distgit: evolution-ews
-      - path: src/hummingbird/kf6-knotifyconfig
-        distgit: kf6-knotifyconfig
-      - path: src/hummingbird/kf6-ktextwidgets
-        distgit: kf6-ktextwidgets
-      - path: src/hummingbird/kf6-purpose
-        distgit: kf6-purpose
-
-  - name: layer-15
-    packages:
-      - path: src/hummingbird/kf6-knewstuff
-        distgit: kf6-knewstuff
-      - path: src/hummingbird/kf6-kparts
-        distgit: kf6-kparts
-      - path: src/hummingbird/kio-extras
-        distgit: kio-extras
       - path: src/hummingbird/ksystemlog
         distgit: ksystemlog
+      - path: src/hummingbird/plasma-integration
+        distgit: plasma-integration
 
   - name: layer-16
     packages:
       - path: src/hummingbird/ark
         distgit: ark
+      - path: src/hummingbird/baloo-widgets
+        distgit: baloo-widgets
+      - path: src/hummingbird/kaccounts-integration
+        distgit: kaccounts-integration
+      - path: src/hummingbird/keditbookmarks
+        distgit: keditbookmarks
+      - path: src/hummingbird/kf6-knewstuff
+        distgit: kf6-knewstuff
+      - path: src/hummingbird/kf6-ktexteditor
+        distgit: kf6-ktexteditor
+      - path: src/hummingbird/kio-extras
+        distgit: kio-extras
+      - path: src/hummingbird/libplasma
+        distgit: libplasma
+      - path: src/hummingbird/polkit-kde
+        distgit: polkit-kde
+      - path: src/hummingbird/xdg-desktop-portal-kde
+
+  - name: layer-17
+    packages:
       - path: src/hummingbird/aurorae
         distgit: aurorae
       - path: src/hummingbird/dolphin
         distgit: dolphin
-      - path: src/hummingbird/keditbookmarks
-        distgit: keditbookmarks
+      - path: src/hummingbird/kate
+        distgit: kate
       - path: src/hummingbird/kf6-frameworkintegration
         distgit: kf6-frameworkintegration
-      - path: src/hummingbird/kf6-ktexteditor
-        distgit: kf6-ktexteditor
+      - path: src/hummingbird/kf6-purpose
+        distgit: kf6-purpose
       - path: src/hummingbird/kio-fuse
         distgit: kio-fuse
       - path: src/hummingbird/konsole
         distgit: konsole
-      - path: src/hummingbird/libksysguard
-        distgit: libksysguard
-      - path: src/hummingbird/libplasma
-        distgit: libplasma
-      - path: src/hummingbird/plasma-discover
-        distgit: plasma-discover
-
-  - name: layer-17
-    packages:
-      - path: src/hummingbird/kate
-        distgit: kate
       - path: src/hummingbird/kscreenlocker
         distgit: kscreenlocker
+      - path: src/hummingbird/libksysguard
+        distgit: libksysguard
+      - path: src/hummingbird/plasma-keyboard
+        distgit: plasma-keyboard
+      - path: src/hummingbird/plasma-milou
+        distgit: plasma-milou
+
+  - name: layer-18
+    packages:
       - path: src/hummingbird/ksystemstats
         distgit: ksystemstats
       - path: src/hummingbird/plasma-breeze
         distgit: plasma-breeze
-      - path: src/hummingbird/plasma-keyboard
-        distgit: plasma-keyboard
+      - path: src/hummingbird/plasma-discover
+        distgit: plasma-discover
       - path: src/hummingbird/plasma5support
         distgit: plasma5support
 
-  - name: layer-18
+  - name: layer-19
     packages:
       - path: src/hummingbird/kwin
         distgit: kwin
       - path: src/hummingbird/plasma-union
         distgit: plasma-union
 
-  - name: layer-19
+  - name: layer-20
     packages:
       - path: src/hummingbird/plasma-workspace
 
-  - name: layer-20
+  - name: layer-21
     packages:
       - path: src/hummingbird/kde-cli-tools
       - path: src/hummingbird/plasma-desktop
@@ -1431,5 +1616,5 @@ tiers:
 
   - name: local-00
     packages:
-      - path: src/hummingbird/tuna-desktop
       - path: src/xfce-wayland/xfwl4
+      - path: src/hummingbird/tuna-desktop

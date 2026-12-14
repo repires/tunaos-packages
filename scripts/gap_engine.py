@@ -737,6 +737,7 @@ def consumed_indexes(measurement: dict | None, arch: str, cache: pathlib.Path) -
             "id": spec["id"],
             **provenance,
             "binary_packages": len(index["packages"]),
+            "serves": spec.get("serves"),
             "_have": set(index["provides"]) | set(index["packages"]),
             "_have_evr": {
                 capability: set(evrs)
@@ -744,6 +745,29 @@ def consumed_indexes(measurement: dict | None, arch: str, cache: pathlib.Path) -
             },
         })
     return out
+
+
+def index_serves(entry: dict, desktop: str | None) -> bool:
+    """Unscoped indexes serve every desktop and target-wide retained roots."""
+    serves = entry.get("serves")
+    return serves is None or (desktop is not None and desktop in serves)
+
+
+def desktop_available(
+    have: set[str], target_evr: dict[str, set[str]], consumed: list[dict],
+    desktop: str | None,
+) -> tuple[set[str], dict[str, set[str]]]:
+    """Add only repositories visible to this desktop (or to retained roots)."""
+    available, available_evr = have, target_evr
+    for entry in consumed:
+        if not index_serves(entry, desktop):
+            continue
+        if available is have:
+            available, available_evr = have.copy(), target_evr.copy()
+        available.update(entry["_have"])
+        for capability, evrs in entry["_have_evr"].items():
+            available_evr[capability] = available_evr.get(capability, set()) | evrs
+    return available, available_evr
 
 
 def measure_roots(roots: list[str], reference: dict, have: set[str],
@@ -940,7 +964,6 @@ def main() -> None:
         capability: set(evrs)
         for capability, evrs in target_index.get("provides_evr", {}).items()
     }
-    have_evr = {capability: set(evrs) for capability, evrs in target_evr.items()}
     print(
         f"target ships {len(target_index['packages'])} binary packages, "
         f"{len(target_index['provides'])} capabilities",
@@ -954,9 +977,6 @@ def main() -> None:
     # resolved through a consumed repository's BuildRequires.
     consumed = consumed_indexes(measurement, args.arch, args.cache)
     for entry in consumed:
-        have |= entry.pop("_have")
-        for capability, evrs in entry.pop("_have_evr").items():
-            have_evr.setdefault(capability, set()).update(evrs)
         print(
             f"consumed     {entry['id']}: {entry['binary_packages']} binary "
             f"packages counted as had ({entry['baseurl']})",
@@ -977,7 +997,10 @@ def main() -> None:
         "tier_ordering": "buildrequires" if source_index else "runtime-requires",
         "membership": membership,
         "target_binary_packages": len(target_index["packages"]),
-        "consumed_indexes": consumed,
+        "consumed_indexes": [
+            {key: value for key, value in entry.items() if not key.startswith("_")}
+            for entry in consumed
+        ],
         "desktops": {},
     }
     union_need: set[str] = set()
@@ -991,8 +1014,9 @@ def main() -> None:
         # Membership and ordering are separate questions. `runtime`
         # membership walks Requires: only, while ordering always uses the real
         # BuildRequires graph among members.
+        desktop_have, have_evr = desktop_available(have, target_evr, consumed, desktop)
         measured, need = measure_roots(
-            roots, reference_index, have, target_index["packages"],
+            roots, reference_index, desktop_have, target_index["packages"],
             source_index, membership,
             have_evr=have_evr,
             source_versioned_index=source_versioned_index,
@@ -1011,8 +1035,9 @@ def main() -> None:
 
     retained = catalog.get("retained_packages") or []
     if retained:
+        retained_have, have_evr = desktop_available(have, target_evr, consumed, None)
         measured, need = measure_roots(
-            retained, reference_index, have, target_index["packages"],
+            retained, reference_index, retained_have, target_index["packages"],
             source_index, membership,
             have_evr=have_evr,
             source_versioned_index=source_versioned_index,

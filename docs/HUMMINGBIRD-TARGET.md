@@ -513,3 +513,19 @@ runner disk (run 43641087208).
 The build stays in the build chain, on the 16-vCPU runs-on pool. One hosted
 leg built only 79 of the 209 packages in `layer-00` in 4.5 hours (run
 46895998535).
+
+## 14. Laptop audio firmware roots (#2064)
+
+GNOME and COSMIC need and install `alsa-sof-firmware` and `alsa-firmware`.
+Fedora ships these separately from `linux-firmware`; Rawhide does not provide
+the name `sof-firmware`. The component audit checks both names in each desktop's
+install list.
+
+The gap report and the static gate use the `serves` list for each index.
+The index for Utah supplies packages to GNOME but not to COSMIC.
+For target-wide retained roots, both checks use the target and unscoped
+indexes. They exclude indexes that serve only specific desktops.
+
+Regenerate the runtime closure with the command above. After the RPM release,
+rebuild both images. Check each image's `.packages` artifact for both firmware
+packages. Virtio audio does not exercise laptop firmware.

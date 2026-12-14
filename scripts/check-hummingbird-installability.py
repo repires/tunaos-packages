@@ -167,19 +167,25 @@ def check(catalog: dict, target_index: dict, published_index: dict,
           package_sets: list[str], consumed: list[dict] | None = None) -> dict:
     """Per package set: absent roots, closure size, and unresolved capabilities.
 
-    `consumed` are the parsed indexes of repositories a consumer image enables
-    next to the target and our prefix (utah-packages for GNOME). On a name
-    collision they WIN: tunaOS enables utah at priority 4, our prefix at 5
+    `consumed` indexes may declare `serves`. Scoped indexes are not enabled
+    for retained roots. On a name collision an enabled consumed index wins:
+    tunaOS enables utah-packages at priority 4, our prefix at 5
     and the base's own repository at 10 (manifests/desktops/gnome.yaml
     there), so a name utah ships masks the prefix's copy exactly as dnf's
     by-name priority filter would. The target still provides, and a needer
     that lives in a consumed repo is attributed to `consumed`.
     """
     consumed = consumed or []
-    universe = merge_indexes(*consumed, published_index, target_index)
-    families = soname_families(universe["provides"])
+    universes = {}
     report = {}
     for package_set in package_sets:
+        desktop = None if package_set == RETAINED_SET else package_set
+        enabled = tuple(i for i, index in enumerate(consumed) if gap.index_serves(index, desktop))
+        active = [consumed[i] for i in enabled]
+        if enabled not in universes:
+            universe = merge_indexes(*active, published_index, target_index)
+            universes[enabled] = universe, soname_families(universe["provides"])
+        universe, families = universes[enabled]
         roots = roots_of(catalog, package_set)
         reachable, absent, unresolved = gap.closure(roots, universe, set())
         # Which repo would serve each unresolved capability's needer is the
@@ -195,7 +201,7 @@ def check(catalog: dict, target_index: dict, published_index: dict,
                 # ships is that repo's package, whatever the prefix also
                 # carries under the name.
                 "needer_from": sorted({
-                    "consumed" if any(n in c["packages"] for c in consumed)
+                    "consumed" if any(n in c["packages"] for c in active)
                     else "published" if n in published_index["packages"]
                     else "target"
                     for n in needers
@@ -403,8 +409,11 @@ def main(argv: list[str] | None = None) -> int:
     else:
         measurement = target.get("gap_measurement") or {}
     consumed_meta = gap.consumed_indexes(measurement, args.arch, args.cache)
-    consumed = [gap.parse_primary(gap.primary_of(
-        c["baseurl"], args.cache, args.arch)[0]) for c in consumed_meta]
+    consumed = [
+        {**gap.parse_primary(gap.primary_of(c["baseurl"], args.cache, args.arch)[0]),
+         "serves": c.get("serves")}
+        for c in consumed_meta
+    ]
     for c in consumed_meta:
         c.pop("_have", None)
         c.pop("_have_evr", None)
