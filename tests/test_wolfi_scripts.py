@@ -1,10 +1,13 @@
-"""Tests for wolfi/scripts/order.py and the apk format of scripts/oras_distribution.py."""
+"""Tests for wolfi/scripts/order.py, wolfi/scripts/build.sh, and scripts/oras_distribution.py."""
 import json
+import os
 import pathlib
+import shutil
 import subprocess
 import sys
 
 import pytest
+import yaml
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 ROOT = REPO / 'wolfi'
@@ -92,3 +95,168 @@ def test_seeded_changed_leaves_out_what_it_builds_on():
     # Dependents still rebuild: a changed ostree rebuilds bootc.
     names = order('--seeded', '--changed', 'recipes/ostree.yaml')
     assert names.index('ostree') < names.index('bootc')
+
+
+def _setup_wolfi_sandbox(tmp_path, recipes):
+    """Create an isolated wolfi/ tree with scripts, recipes, and a stub docker runner."""
+    scripts = tmp_path / 'scripts'
+    scripts.mkdir()
+    shutil.copy2(ROOT / 'scripts/order.py', scripts / 'order.py')
+    shutil.copy2(ROOT / 'scripts/build.sh', scripts / 'build.sh')
+    recipe_dir = tmp_path / 'recipes'
+    recipe_dir.mkdir()
+    for name, doc in recipes.items():
+        (recipe_dir / f'{name}.yaml').write_text(yaml.safe_dump(doc, sort_keys=False))
+
+    pkg_dir = tmp_path / 'packages' / 'x86_64'
+    pkg_dir.mkdir(parents=True)
+
+    bin_dir = tmp_path / 'bin'
+    bin_dir.mkdir()
+    calls_log = tmp_path / 'docker.calls'
+    docker = bin_dir / 'docker'
+    docker.write_text(
+        '#!/usr/bin/env bash\n'
+        'set -euo pipefail\n'
+        f'printf "%s\\n" "$*" >> "{calls_log}"\n'
+        'for arg in "$@"; do\n'
+        '  case "$arg" in\n'
+        '    keygen) touch tunaos-wolfi.rsa tunaos-wolfi.rsa.pub ;;\n'
+        '    index) touch packages/x86_64/APKINDEX.tar.gz ;;\n'
+        '  esac\n'
+        'done\n'
+    )
+    docker.chmod(0o755)
+    return tmp_path, pkg_dir, bin_dir, calls_log
+
+
+def test_expected_includes_main_subpackages_and_ranges(tmp_path):
+    apks = set(order('--expected'))
+    bootc = yaml.safe_load((ROOT / 'recipes/bootc.yaml').read_text())['package']
+    assert f"bootc-{bootc['version']}-r{bootc.get('epoch', 0)}.apk" in apks
+    mesa = yaml.safe_load((ROOT / 'recipes/mesa.yaml').read_text())['package']
+    mesa_suffix = f"-{mesa['version']}-r{mesa.get('epoch', 0)}.apk"
+    for pkg_name in ('mesa', 'mesa-dev', 'mesa-egl', 'mesa-vulkan-intel'):
+        assert f'{pkg_name}{mesa_suffix}' in apks
+
+    sandbox, pkg_dir, _, _ = _setup_wolfi_sandbox(
+        tmp_path,
+        {
+            'foo': {
+                'package': {'name': 'foo', 'version': '1.1'},
+                'subpackages': [
+                    {'name': '${{package.name}}-dev'},
+                    {'name': 'foo-libs'},
+                ],
+            },
+            'bar': {
+                'package': {'name': 'bar', 'version': '2.0', 'epoch': 3},
+                'data': [{'name': 'backends', 'items': {'gl': '1', 'vk': '2'}}],
+                'subpackages': [{'range': 'backends', 'name': '${{package.name}}-${{range.key}}'}],
+            },
+        },
+    )
+    out = subprocess.run(
+        [sys.executable, str(sandbox / 'scripts/order.py'), '--expected'],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.split()
+    assert out == [
+        'bar-2.0-r3.apk',
+        'bar-gl-2.0-r3.apk',
+        'bar-vk-2.0-r3.apk',
+        'foo-1.1-r0.apk',
+        'foo-dev-1.1-r0.apk',
+        'foo-libs-1.1-r0.apk',
+    ]
+
+    # --missing reports a recipe even if only one of its subpackages is missing.
+    for apk in ('bar-2.0-r3.apk', 'bar-gl-2.0-r3.apk', 'bar-vk-2.0-r3.apk', 'foo-1.1-r0.apk', 'foo-libs-1.1-r0.apk'):
+        (pkg_dir / apk).write_bytes(b'apk')
+    missing = subprocess.run(
+        [sys.executable, str(sandbox / 'scripts/order.py'), '--missing', str(pkg_dir)],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.split()
+    assert missing == ['wolfi/recipes/foo.yaml']
+
+
+def test_build_resign_prunes_stale_packages_and_logs_removals(tmp_path):
+    sandbox, pkg_dir, bin_dir, calls_log = _setup_wolfi_sandbox(
+        tmp_path,
+        {
+            'foo': {
+                'package': {'name': 'foo', 'version': '1.1'},
+                'subpackages': [{'name': '${{package.name}}-dev'}],
+            },
+        },
+    )
+    for stale in ('foo-1.2-r0.apk', 'foo-dev-1.2-r0.apk', 'deleted-1.0-r0.apk'):
+        (pkg_dir / stale).write_bytes(b'stale')
+    for current in ('foo-1.1-r0.apk', 'foo-dev-1.1-r0.apk'):
+        (pkg_dir / current).write_bytes(b'current')
+
+    env = {**os.environ, 'CONTAINER': 'docker', 'PATH': f"{bin_dir}:{os.environ['PATH']}"}
+    res = subprocess.run(
+        ['bash', str(sandbox / 'scripts/build.sh'), '--resign'],
+        check=True,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+
+    remaining = sorted(p.name for p in pkg_dir.glob('*.apk'))
+    assert remaining == ['foo-1.1-r0.apk', 'foo-dev-1.1-r0.apk']
+    assert (pkg_dir / 'APKINDEX.tar.gz').exists()
+    for stale in ('foo-1.2-r0.apk', 'foo-dev-1.2-r0.apk', 'deleted-1.0-r0.apk'):
+        assert stale in res.stdout
+    for current in ('foo-1.1-r0.apk', 'foo-dev-1.1-r0.apk'):
+        assert f'Pruning stale package: {current}' not in res.stdout
+
+    sign_calls = [line for line in calls_log.read_text().splitlines() if ' sign ' in line]
+    assert len(sign_calls) == 1
+    assert 'foo-1.2-r0.apk' not in sign_calls[0]
+    assert 'deleted-1.0-r0.apk' not in sign_calls[0]
+    assert 'foo-1.1-r0.apk' in sign_calls[0]
+    assert 'foo-dev-1.1-r0.apk' in sign_calls[0]
+
+
+def test_build_seeded_changed_deleted_recipe_still_prunes_and_resigns(tmp_path):
+    sandbox, pkg_dir, bin_dir, calls_log = _setup_wolfi_sandbox(
+        tmp_path,
+        {'foo': {'package': {'name': 'foo', 'version': '1.1'}}},
+    )
+    (pkg_dir / 'foo-1.1-r0.apk').write_bytes(b'current')
+    (pkg_dir / 'deleted-1.0-r0.apk').write_bytes(b'stale')
+
+    env = {**os.environ, 'CONTAINER': 'docker', 'SEEDED': '1', 'PATH': f"{bin_dir}:{os.environ['PATH']}"}
+    res = subprocess.run(
+        ['bash', str(sandbox / 'scripts/build.sh'), '--changed', 'recipes/deleted.yaml'],
+        check=True,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    assert [p.name for p in pkg_dir.glob('*.apk')] == ['foo-1.1-r0.apk']
+    assert 'deleted-1.0-r0.apk' in res.stdout
+    assert any(' sign ' in line for line in calls_log.read_text().splitlines())
+
+
+def test_build_seeded_all_stale_clears_index_without_signing_empty_glob(tmp_path):
+    sandbox, pkg_dir, bin_dir, calls_log = _setup_wolfi_sandbox(tmp_path, {})
+    (pkg_dir / 'deleted-1.0-r0.apk').write_bytes(b'stale')
+    (pkg_dir / 'APKINDEX.tar.gz').write_bytes(b'stale-index')
+
+    env = {**os.environ, 'CONTAINER': 'docker', 'PATH': f"{bin_dir}:{os.environ['PATH']}"}
+    res = subprocess.run(
+        ['bash', str(sandbox / 'scripts/build.sh'), '--resign'],
+        check=True,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    assert list(pkg_dir.iterdir()) == []
+    assert 'deleted-1.0-r0.apk' in res.stdout
+    assert not any(' sign ' in line or ' index ' in line for line in calls_log.read_text().splitlines())

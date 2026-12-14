@@ -30,17 +30,36 @@ case "${1:-}" in
 '' | -h | --help) sed -n 2,11p "$0"; exit 2 ;;
 *) names=("$@") ;;
 esac
-((${#names[@]})) || [[ ${1:-} == --resign ]] || { echo "nothing to build"; exit 0; }
+((${#names[@]})) || [[ -n ${SEEDED:-} ]] || { echo "nothing to build"; exit 0; }
 
 mkdir -p "packages/$ARCH" .cache/apk logs
 [[ -f tunaos-wolfi.rsa ]] || run "$MELANGE" keygen tunaos-wolfi.rsa
 
 # A seed repository (SEEDED=1: CI copies main's last green packages into packages/) was signed
 # with another run's throwaway key under the same file name, and apk finds a key by that name.
-# Sign the seed again with this run's key, so one key verifies every package here.
-if [[ -n ${SEEDED:-} ]] && compgen -G "packages/$ARCH/*.apk" >/dev/null; then
-	run "$MELANGE" sign --signing-key tunaos-wolfi.rsa packages/"$ARCH"/*.apk
-	run "$MELANGE" index --signing-key tunaos-wolfi.rsa -o "packages/$ARCH/APKINDEX.tar.gz" packages/"$ARCH"/*.apk
+# Prune packages not made by the current recipes, then sign the remaining seed with this run's
+# key, so deleted recipes and old versions never stay in the repository.
+if [[ -n ${SEEDED:-} ]]; then
+	declare -A expected=()
+	expected_list=$(python3 scripts/order.py --expected)
+	while IFS= read -r apk; do
+		[[ -n $apk ]] && expected["$apk"]=1
+	done <<< "$expected_list"
+	shopt -s nullglob
+	for path in "packages/$ARCH"/*.apk; do
+		apk=${path##*/}
+		if [[ -z ${expected["$apk"]+set} ]]; then
+			echo "Pruning stale package: $apk"
+			"${SUDO[@]}" rm -f "$path"
+		fi
+	done
+	shopt -u nullglob
+	if compgen -G "packages/$ARCH/*.apk" >/dev/null; then
+		run "$MELANGE" sign --signing-key tunaos-wolfi.rsa packages/"$ARCH"/*.apk
+		run "$MELANGE" index --signing-key tunaos-wolfi.rsa -o "packages/$ARCH/APKINDEX.tar.gz" packages/"$ARCH"/*.apk
+	else
+		"${SUDO[@]}" rm -f "packages/$ARCH/APKINDEX.tar.gz"
+	fi
 fi
 
 # KEEP_GOING=1 (CI): a recipe that fails to build or test loses its packages and the run goes
