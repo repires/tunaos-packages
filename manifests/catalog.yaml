@@ -7760,8 +7760,12 @@ packages:
     packaging:
       rpm:
         distgit: libfyaml
+        native: src/hummingbird/libfyaml
     upstream:
       distgit: libfyaml
+      version: 0.9.6
+      source: '%{url}/releases/download/v%{version}/%{name}-%{version}.tar.gz'
+      spec: src/hummingbird/libfyaml/libfyaml.spec
     targets:
       - hummingbird
     membership: runtime
