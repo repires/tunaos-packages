@@ -41,7 +41,8 @@ def module(name: str, filename: str):
 
 
 snap = module("snapshot_repo_contents", "snapshot-repo-contents.py")
-site = module("render_factory_site", "render-factory-site.py")
+site = module("repository_browser_view", "repository_browser_view.py")
+factory = module("factory_status_view", "factory_status_view.py")
 
 NOW = dt.datetime(2026, 8, 26, tzinfo=dt.UTC)
 
@@ -363,8 +364,8 @@ def test_the_status_page_links_to_the_browser_only_when_it_exists():
         (ROOT / "manifests" / "package-factory.yaml").read_text("utf-8"))
     cells = yaml.safe_load(
         (ROOT / "manifests" / "package-builds.yaml").read_text("utf-8"))
-    with_browser = site.render(status, contract, cells, NOW, contents())
-    without = site.render(status, contract, cells, NOW, None)
+    with_browser = factory.render(status, contract, cells, NOW, contents())
+    without = factory.render(status, contract, cells, NOW, None)
     assert 'href="packages.html"' in with_browser
     assert "packages.html" not in without
 
