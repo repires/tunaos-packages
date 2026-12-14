@@ -71,8 +71,23 @@ skipped=()
 # timeout is cancelled, and a cancelled job uploads nothing, so every package it built is lost.
 # Stopping early fails the step normally, and the artifact keeps what was built.
 started=$SECONDS
+evicted=
 for name in "${names[@]}"; do
 	[[ -f recipes/$name.yaml ]] || { echo "no recipe: $name" >&2; exit 1; }
+	# A recipe that is about to be built loses its seeded packages first, so a
+	# failed or budget-skipped rebuild leaves the recipe with no package (the
+	# next run builds it again) instead of silently keeping the old build
+	# under the same file name (#1175).
+	if [[ -n ${SEEDED:-} ]]; then
+		recipe_apks=$(python3 scripts/order.py --apks-for "$name")
+		for apk in $recipe_apks; do
+			if [[ -f "packages/$ARCH/$apk" ]]; then
+				echo "Evicting seeded package before rebuild: $apk"
+				"${SUDO[@]}" rm -f "packages/$ARCH/$apk"
+				evicted=1
+			fi
+		done
+	fi
 	if [[ -n ${BUDGET_MINUTES:-} ]] && (((SECONDS - started) / 60 >= BUDGET_MINUTES)); then
 		skipped+=("$name")
 		continue
@@ -106,6 +121,15 @@ for name in "${names[@]}"; do
 	fi
 	rm -f "$marker"
 done
+# A failed or skipped rebuild leaves its recipe evicted above; keep the
+# index describing only the packages that remain.
+if [[ -n $evicted ]]; then
+	if compgen -G "packages/$ARCH/*.apk" >/dev/null; then
+		run "$MELANGE" index --signing-key tunaos-wolfi.rsa -o "packages/$ARCH/APKINDEX.tar.gz" packages/"$ARCH"/*.apk
+	else
+		"${SUDO[@]}" rm -f "packages/$ARCH/APKINDEX.tar.gz"
+	fi
+fi
 "${SUDO[@]}" chown -R "$(id -u):$(id -g)" packages logs .cache tunaos-wolfi.rsa tunaos-wolfi.rsa.pub 2>/dev/null || true
 ls -l "packages/$ARCH"
 if ((${#skipped[@]})); then

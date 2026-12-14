@@ -260,3 +260,55 @@ def test_build_seeded_all_stale_clears_index_without_signing_empty_glob(tmp_path
     assert list(pkg_dir.iterdir()) == []
     assert 'deleted-1.0-r0.apk' in res.stdout
     assert not any(' sign ' in line or ' index ' in line for line in calls_log.read_text().splitlines())
+
+
+def test_apks_for_lists_only_the_named_recipes(tmp_path):
+    sandbox, _, _, _ = _setup_wolfi_sandbox(
+        tmp_path,
+        {
+            'foo': {
+                'package': {'name': 'foo', 'version': '1.1'},
+                'subpackages': [{'name': '${{package.name}}-dev'}],
+            },
+            'bar': {'package': {'name': 'bar', 'version': '2.0', 'epoch': 3}},
+        },
+    )
+    out = subprocess.run(
+        [sys.executable, str(sandbox / 'scripts/order.py'), '--apks-for', 'foo'],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.split()
+    assert out == ['foo-1.1-r0.apk', 'foo-dev-1.1-r0.apk']
+
+
+def test_build_seeded_evicts_seeded_packages_of_recipes_it_rebuilds(tmp_path):
+    """#1175: a recipe about to be rebuilt loses its seeded packages first,
+    so a failed or skipped rebuild cannot keep the old build under the
+    same file name. The stub docker builds nothing, so an evicted recipe
+    ends with no package while an untouched seeded recipe keeps its own."""
+    sandbox, pkg_dir, bin_dir, _ = _setup_wolfi_sandbox(
+        tmp_path,
+        {
+            'foo': {
+                'package': {'name': 'foo', 'version': '1.1'},
+                'subpackages': [{'name': '${{package.name}}-dev'}],
+            },
+            'bar': {'package': {'name': 'bar', 'version': '2.0'}},
+        },
+    )
+    for apk in ('foo-1.1-r0.apk', 'foo-dev-1.1-r0.apk', 'bar-2.0-r0.apk'):
+        (pkg_dir / apk).write_bytes(b'seeded')
+
+    env = {**os.environ, 'CONTAINER': 'docker', 'SEEDED': '1', 'PATH': f"{bin_dir}:{os.environ['PATH']}"}
+    res = subprocess.run(
+        ['bash', str(sandbox / 'scripts/build.sh'), '--changed', 'recipes/foo.yaml'],
+        check=True,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    assert [p.name for p in pkg_dir.glob('*.apk')] == ['bar-2.0-r0.apk']
+    assert 'Evicting seeded package before rebuild: foo-1.1-r0.apk' in res.stdout
+    assert 'Evicting seeded package before rebuild: foo-dev-1.1-r0.apk' in res.stdout
+    assert 'Evicting seeded package before rebuild: bar-2.0-r0.apk' not in res.stdout

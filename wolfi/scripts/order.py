@@ -11,6 +11,7 @@ Everything else comes from Wolfi. A cycle is an error, not a guess.
   order.py --seeded --changed … the same without the recipes they build on: a seed repository
                                 (main's last green build) already has those
   order.py --expected           apk file names every recipe at this commit makes
+  order.py --apks-for NAME…     apk file names the named recipes make
   order.py --missing DIR        recipes whose expected apk files are missing from DIR
 """
 import argparse
@@ -104,11 +105,20 @@ def main():
                     help='with --changed: do not add the recipes they build on')
     ap.add_argument('--expected', action='store_true',
                     help='print the apk file names every recipe makes')
+    ap.add_argument('--apks-for', nargs='*', metavar='NAME',
+                    help='print the apk file names the named recipes make')
     ap.add_argument('--missing', type=pathlib.Path, metavar='DIR',
                     help='print recipes whose expected apk files are missing from DIR')
     a = ap.parse_args()
     if a.expected:
         lines = expected()
+        if lines:
+            print('\n'.join(lines))
+        return
+    if a.apks_for is not None:
+        wanted = {pathlib.Path(n).stem for n in a.apks_for}
+        lines = sorted({apk for path, apks in expected_by_recipe().items()
+                        if path.stem in wanted for apk in apks})
         if lines:
             print('\n'.join(lines))
         return
