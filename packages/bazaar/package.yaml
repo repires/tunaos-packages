@@ -1,6 +1,6 @@
 schema: 1
 name: bazaar
-version: "0.9.1"
+version: "0.10.1"
 release: 1
 summary: Curated Flatpak application store
 description: >-
@@ -8,9 +8,9 @@ description: >-
   experiences to discover and install Flatpak applications.
 license: GPL-3.0-or-later
 source:
-  url: https://github.com/bazaar-org/bazaar/archive/refs/tags/v0.9.1.tar.gz
-  sha256: 1b2783845b183a9cea87048e582dcbdd71d7771a7f65f89d7ec8a563af2d550f
-  directory: bazaar-0.9.1
+  url: https://gitlab.gnome.org/World/bazaar/-/archive/v0.10.1/bazaar-v0.10.1.tar.gz
+  sha256: ff41ef89dbf00bc8a4d10b3070eb515b8880f157ad83035aea347d840addba9b
+  directory: bazaar-v0.10.1
 build_system: meson
 dependencies:
   build:
@@ -168,7 +168,7 @@ dependencies:
         - zstd
 files:
   common:
-    - usr/bin/bazaar
+    - usr/bin/bazaar-daemon
     - usr/bin/bazaar-dl-worker
     - usr/bin/bazaar-refresh-worker
     - usr/share/applications/io.github.kolunmi.Bazaar.desktop
@@ -177,5 +177,5 @@ files:
     - usr/share/dbus-1/services/io.github.kolunmi.Bazaar.service
     - usr/share/gnome-shell/search-providers/io.github.kolunmi.Bazaar.search-provider.ini
 verify:
-  smoke: "test -x /usr/bin/bazaar && test -x /usr/bin/bazaar-dl-worker && test -x /usr/bin/bazaar-refresh-worker"
+  smoke: "test -x /usr/bin/bazaar-daemon && test -x /usr/bin/bazaar-dl-worker && test -x /usr/bin/bazaar-refresh-worker"
 targets: [ubuntu, debian, arch]
