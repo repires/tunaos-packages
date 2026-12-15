@@ -107,6 +107,36 @@ build_package_native() {
             || cp "$sources_cache"/* "${builddir}/SOURCES/" 2>/dev/null || true
     fi
 
+    # Verify every SOURCES file has a corresponding entry in the sources file.
+    # If a file exists in SOURCES but has no matching sources entry, fail
+    # closed: the build must not proceed with unrecorded downloads.
+    local sources_file="${abs_pkg_dir}/sources"
+    if [[ -f "$sources_file" ]]; then
+        local -A sources_entries
+        local entry line
+        local sha512_regex='^SHA512 \(([^)]+)\) = ([0-9a-f]{128})$'
+        local md5_regex='^([0-9a-f]{32})  (.+)$'
+        while IFS= read -r line; do
+            if [[ "$line" =~ $sha512_regex ]]; then
+                sources_entries["${BASH_REMATCH[1]}"]=1
+            elif [[ "$line" =~ $md5_regex ]]; then
+                sources_entries["${BASH_REMATCH[2]}"]=1
+            fi
+        done < "$sources_file"
+
+        local missing=0
+        for f in "${builddir}/SOURCES/"*; do
+            [[ -f "$f" ]] || continue
+            local fname
+            fname="$(basename "$f")"
+            if [[ -z "${sources_entries[$fname]:-}" ]]; then
+                echo "ERROR: [${pkg_name}] SOURCES file ${fname} has no entry in dist-git sources; add SHA512 (${fname}) = <hash> to ${sources_file}" >&2
+                missing=1
+            fi
+        done
+        [[ $missing -eq 0 ]] || return 1
+    fi
+
     log "[${pkg_name}] Installing BuildRequires..."
     dnf builddep -y \
         --define "dist ${DIST}" \

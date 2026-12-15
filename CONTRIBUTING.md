@@ -112,6 +112,25 @@ manifest, and the Bats suite. If your change touches shell workflows, install Ba
 the relevant file under `tests/bats/`; see
 [`tests/bats/README.md`](tests/bats/README.md) for setup and examples.
 
+Source hash verification:
+
+After any version bump or source change (e.g. a Renovate PR), run:
+
+```bash
+scripts/record-source-hashes.sh
+```
+
+This regenerates every package's `sources` file from the downloaded archive,
+computing `sha512sum` and writing the existing format (`SHA512 (filename) = hash`).
+Commit every updated `sources` file in the same PR. The Python test suite
+`tests/test_source_verification.py` will fail if the verification block
+in `prepare_sources` / `build_package_native` detects an unrecorded download.
+Run `just check` to confirm all checks pass.
+
+If a spec legitimately has no source tarball, add an explicit exemption to
+`SECURITY.md` rather than leaving the `sources` file absent, so that Renovate
+bumps for that spec go red until the exemption is recorded.
+
 The Python test suite also needs these items. CI supplies them. Without them,
 `just check` reports failures that CI does not show:
 

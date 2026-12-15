@@ -33,8 +33,17 @@ packages on Enterprise Linux 10 via COPR. Security considerations include:
 - **Spec provenance**: The specs track dist-git from Fedora Rawhide or F43. We keep
   modifications as local patches and document them in `SRPM-CHANGES.md`.
 - **Source integrity**: `spectool` downloads source tarballs at build time from
-  upstream URLs (`Source:` tags in specs). A `sources` file in each package records
-  the SHA512 hashes for verification.
+  upstream URLs (`Source:` tags in specs). A `sources` file in each package
+  records the SHA512 hashes for verification. Every spec that declares a
+  `Source:` URL must have a corresponding `sources` file with at least one
+  recorded `SHA512 (filename) = hash` entry; absence of a `sources` file is a
+  build failure and will cause Renovate bumps to go red until the hash is
+  recorded. Exemptions (e.g. a spec with no source tarball) must be explicitly
+  listed in this file's "Exemptions" subsection.
+- **Exemptions**: Packages without a `Source:` URL (e.g. pure metadata/patch-only
+  packages) are exempt from the `sources` file requirement. Each exemption must
+  have an entry here with the package name and rationale, approved in the same
+  PR as the exemption. Renovate bumps for exempted specs will not go red.
 - **Build isolation**: COPR build chroots are ephemeral. For self-hosted GHA
   builds, mock runs inside a podman container with no network access during
   `%build`/`%install`.
@@ -42,6 +51,16 @@ packages on Enterprise Linux 10 via COPR. Security considerations include:
   (GPG key, R2 credentials); we never commit secrets.
 - **Pinned actions**: We pin actions in GitHub Actions to commit SHAs.
 - **GPG signatures**: The pipeline signs RPMs with GPG before upload.
+
+## Exemptions
+
+Packages with no `Source:` URLs (pure metadata or patch-only specs) do not need a
+`sources` file. List each exemption here with its rationale when adding a new
+source-less spec. Currently exempted:
+
+| Package | Reason |
+|---|---|
+| — | (none; all Source-bearing specs carry a sources file) |
 
 ## Disclosure Policy
 
