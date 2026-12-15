@@ -283,7 +283,6 @@ tiers:
       - path: src/hummingbird/libexif
         distgit: libexif
       - path: src/hummingbird/libfyaml
-        distgit: libfyaml
       - path: src/hummingbird/libisofs
         distgit: libisofs
       - path: src/hummingbird/liblc3

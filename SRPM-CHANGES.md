@@ -16,6 +16,17 @@ rules. Native build/publication evidence is still required; see
 [the causal failures and source commits](docs/HUMMINGBIRD-TARGET.md#11-native-tuna-power-and-sound-closure-2026-10-31).
 
 
+
+
+## Hummingbird vendored packages (2026-12-14)
+
+### `libfyaml`
+*   **Origin**: Vendored from Fedora Rawhide dist-git into `src/hummingbird/libfyaml/` via `scripts/import-fedora-distgit.py`.
+*   **Modifications**:
+    *   Vendor the Rawhide packaging (`libfyaml.spec`, `sources`, patches) in-tree so the factory builds it natively instead of importing dist-git at runtime.
+    *   Added `BuildRequires: python3-setuptools` to fix `%install` Sphinx man-page step failing with `ModuleNotFoundError: No module named pkg_resources` under Sphinx 8.2.3 / Python 3.14 mock roots without python3-setuptools.
+    *   Release bumped to `1.1` per Hummingbird convention.
+
 ## GNOME 51.0 release set
 
 The GNOME 51 tier moved from development snapshots to the coordinated
@@ -100,6 +111,7 @@ The GNOME 50 and GNOME 51 Alma package-factory chains now:
   GTK4 `colord-gtk` dependency after GTK4, avoiding an intra-tier BuildRequires
   race; `gsound` remains in the GTK core tier.
 * wires the shared GTK4 dependencies into each track's native order and catalog.
+* adds `BuildRequires: python3-setuptools` to fix `ModuleNotFoundError: No module named 'pkg_resources'` in `g-ir-scanner` during Sphinx man-page `%install` step for libfyaml 0.9.6 under Python 3.14 mock root.
 
 ### `gdk-pixbuf2`
 *   **Origin**: Custom / Backport from Rawhide.
