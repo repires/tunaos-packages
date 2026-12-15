@@ -328,10 +328,11 @@ def render_desktop(status: dict) -> str:
                 present, roots = info.get("present", 0), info.get("roots", 0)
                 missing = info.get("missing") or []
                 state = "good" if present >= roots and roots else "warning"
+                status_text = "complete" if state == "good" else f"{len(missing)} missing"
                 rows.append(
                     f"<tr><td>{esc(arch)}</td><td>{esc(desktop)}</td>"
                     f"<td class=num>{present}/{roots}</td>"
-                    f"<td>{pill(state, 'complete' if state == 'good' else f'{len(missing)} missing')}"
+                    f"<td>{pill(state, status_text)}</td>"
                     f"</td></tr>"
                 )
         blocks.append(

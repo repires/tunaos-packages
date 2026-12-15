@@ -8,11 +8,6 @@ from __future__ import annotations
 
 import datetime as dt
 import pathlib
-import sys
-
-_dir = str(pathlib.Path(__file__).resolve().parent)
-if _dir not in sys.path:
-    sys.path.insert(0, _dir)
 
 import factory_status_view as _factory
 
