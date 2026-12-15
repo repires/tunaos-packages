@@ -1,0 +1,36 @@
+schema: 1
+name: pantheon-switchboard-plug-about
+version: 8.0.1
+release: 1
+summary: Pantheon switchboard plug about
+description: >
+  The Pantheon switchboard plug about provides about/version information.
+license: GPL-3.0-or-later
+source:
+  url: https://github.com/elementary/switchboard-plug-about/archive/refs/tags/8.0.1.tar.gz
+  sha256: bc305592eaa44280bc6a1ad2f9e883a0c1d97f1c173641daf490ab4603e21c36
+sources:
+  - {url: https://github.com/elementary/switchboard-plug-about/archive/refs/tags/8.0.1.tar.gz, sha256: bc305592eaa44280bc6a1ad2f9e883a0c1d97f1c173641daf490ab4603e21c36, filename: switchboard-plug-about-8.0.1.tar.gz, destination: ., strip_components: 1}
+build_system: meson
+files:
+  common:
+    - usr/bin/pantheon-switchboard-plug-about
+    - usr/share/metainfo/org.elementary.switchboardPlugAbout.itermeta
+    - usr/share/applications/org.elementary.switchboardPlugAbout.desktop
+targets:
+  - fedora
+dependencies:
+  build:
+    common:
+      - meson
+      - ninja
+    targets:
+      fedora:
+        - meson
+        - ninja
+  runtime:
+    targets:
+      fedora:
+        - libhandy-1-0
+        - libglib2.0-0
+        - libsoup-2.4-1

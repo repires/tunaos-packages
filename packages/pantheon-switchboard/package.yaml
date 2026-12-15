@@ -1,0 +1,37 @@
+schema: 1
+name: pantheon-switchboard
+version: 8.0.3
+release: 1
+summary: Pantheon switchboard - the control center for elementary OS
+description: >
+  The Pantheon switchboard provides system settings and control center
+  functionality for the elementary OS desktop environment.
+license: GPL-3.0-or-later
+source:
+  url: https://github.com/elementary/switchboard/archive/refs/tags/8.0.3.tar.gz
+  sha256: b3be1bc551b6a3fd07242fadcc8ae88ad79f06a84caa981f985dae42e99b6856
+sources:
+  - {url: https://github.com/elementary/switchboard/archive/refs/tags/8.0.3.tar.gz, sha256: b3be1bc551b6a3fd07242fadcc8ae88ad79f06a84caa981f985dae42e99b6856, filename: switchboard-8.0.3.tar.gz, destination: ., strip_components: 1}
+build_system: meson
+files:
+  common:
+    - usr/bin/switchboard
+    - usr/share/metainfo/org.switchboard.Screen.itermeta
+    - usr/share/applications/org.switchboard.Screen.desktop
+targets:
+  - fedora
+dependencies:
+  build:
+    common:
+      - meson
+      - ninja
+    targets:
+      fedora:
+        - meson
+        - ninja
+  runtime:
+    targets:
+      fedora:
+        - libhandy-1-0
+        - libglib2.0-0
+        - libsoup-2.4-1

@@ -1,0 +1,36 @@
+schema: 1
+name: pantheon-switchboard-plug-sound
+version: 8.0.1
+release: 1
+summary: Pantheon switchboard plug sound
+description: >
+  The Pantheon switchboard plug sound provides sound settings.
+license: GPL-3.0-or-later
+source:
+  url: https://github.com/elementary/switchboard-plug-sound/archive/refs/tags/8.0.1.tar.gz
+  sha256: 338ca006b82046eec7e7a853ade160a91165d217df04ddb9d491a6a21080adee
+sources:
+  - {url: https://github.com/elementary/switchboard-plug-sound/archive/refs/tags/8.0.1.tar.gz, sha256: 338ca006b82046eec7e7a853ade160a91165d217df04ddb9d491a6a21080adee, filename: switchboard-plug-sound-8.0.1.tar.gz, destination: ., strip_components: 1}
+build_system: meson
+files:
+  common:
+    - usr/bin/pantheon-switchboard-plug-sound
+    - usr/share/metainfo/org.elementary.switchboardPlugSound.itermeta
+    - usr/share/applications/org.elementary.switchboardPlugSound.desktop
+targets:
+  - fedora
+dependencies:
+  build:
+    common:
+      - meson
+      - ninja
+    targets:
+      fedora:
+        - meson
+        - ninja
+  runtime:
+    targets:
+      fedora:
+        - libhandy-1-0
+        - libglib2.0-0
+        - libsoup-2.4-1

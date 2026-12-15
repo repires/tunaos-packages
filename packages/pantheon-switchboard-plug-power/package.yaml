@@ -1,0 +1,36 @@
+schema: 1
+name: pantheon-switchboard-plug-power
+version: 8.0.1
+release: 1
+summary: Pantheon switchboard plug power
+description: >
+  The Pantheon switchboard plug power provides power management settings.
+license: GPL-3.0-or-later
+source:
+  url: https://github.com/elementary/switchboard-plug-power/archive/refs/tags/8.0.1.tar.gz
+  sha256: 184353ca1809df4eafce5126b63498339a1744e68e3f983fcc7cc71bab814b7e
+sources:
+  - {url: https://github.com/elementary/switchboard-plug-power/archive/refs/tags/8.0.1.tar.gz, sha256: 184353ca1809df4eafce5126b63498339a1744e68e3f983fcc7cc71bab814b7e, filename: switchboard-plug-power-8.0.1.tar.gz, destination: ., strip_components: 1}
+build_system: meson
+files:
+  common:
+    - usr/bin/pantheon-switchboard-plug-power
+    - usr/share/metainfo/org.elementary.switchboardPlugPower.itermeta
+    - usr/share/applications/org.elementary.switchboardPlugPower.desktop
+targets:
+  - fedora
+dependencies:
+  build:
+    common:
+      - meson
+      - ninja
+    targets:
+      fedora:
+        - meson
+        - ninja
+  runtime:
+    targets:
+      fedora:
+        - libhandy-1-0
+        - libglib2.0-0
+        - libsoup-2.4-1

@@ -1,0 +1,25 @@
+# Pantheon package build order for Fedora 44
+# Order: base packages first, then plug packages, then desktop components
+
+switchboard: 1
+switchboard-plug-about: 2
+switchboard-plug-locale: 2
+switchboard-plug-network: 2
+switchboard-plug-notifications: 2
+switchboard-plug-power: 2
+switchboard-plug-sound: 2
+pantheon-switchboard: 1
+pantheon-switchboard-plug-about: 2
+pantheon-switchboard-plug-locale: 2
+pantheon-switchboard-plug-network: 2
+pantheon-switchboard-plug-notifications: 2
+pantheon-switchboard-plug-power: 2
+pantheon-switchboard-plug-sound: 2
+pantheon-switchboard-plug-about: 2
+pantheon-switchboard-plug-locale: 2
+pantheon-switchboard-plug-network: 2
+pantheon-switchboard-plug-notifications: 2
+pantheon-switchboard-plug-power: 2
+pantheon-switchboard-plug-sound: 2
+pantheon-winpanel: 3
+pantheon-quick-settings: 3

@@ -226,6 +226,21 @@ native_builds:
     # 50m unfinished. hummingbird carried this from the start; the other
     # families were simply never given one.
     canary_tiers: xfce-build-tools
+  - id: pantheon-fedora-x86_64
+    family: pantheon
+    target: fedora
+    architecture: x86_64
+    # Pantheon desktop stack: switchboard + plugs, wingpanel indicators and
+    # greeter/initial-setup. build-chain runs mock/spectool in this image; the
+    # mock config selects Fedora 44, clean-install verification uses the
+    # Fedora 44 target image.
+    image: ghcr.io/tuna-os/mock-runner:centos-stream-10
+    verify_image: registry.fedoraproject.org/fedora:44
+    manifest: build-order-pantheon-fedora.yml
+    mock_config: fedora-44-ci
+    source_paths: [packages/pantheon-*/]
+    r2_path: pantheon/44-x86_64
+    canary_tiers: pantheon-core
   - id: xfce-fedora-x86_64
     family: xfce
     target: fedora

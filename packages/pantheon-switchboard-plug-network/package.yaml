@@ -1,0 +1,36 @@
+schema: 1
+name: pantheon-switchboard-plug-network
+version: 8.0.1
+release: 1
+summary: Pantheon switchboard plug network
+description: >
+  The Pantheon switchboard plug network provides network settings.
+license: GPL-3.0-or-later
+source:
+  url: https://github.com/elementary/switchboard-plug-network/archive/refs/tags/8.0.1.tar.gz
+  sha256: dcb4bc34c3fc6eac53f870dac2b41be4290d4bdfb09fecd0cd108da47c43415d
+sources:
+  - {url: https://github.com/elementary/switchboard-plug-network/archive/refs/tags/8.0.1.tar.gz, sha256: dcb4bc34c3fc6eac53f870dac2b41be4290d4bdfb09fecd0cd108da47c43415d, filename: switchboard-plug-network-8.0.1.tar.gz, destination: ., strip_components: 1}
+build_system: meson
+files:
+  common:
+    - usr/bin/pantheon-switchboard-plug-network
+    - usr/share/metainfo/org.elementary.switchboardPlugNetwork.itermeta
+    - usr/share/applications/org.elementary.switchboardPlugNetwork.desktop
+targets:
+  - fedora
+dependencies:
+  build:
+    common:
+      - meson
+      - ninja
+    targets:
+      fedora:
+        - meson
+        - ninja
+  runtime:
+    targets:
+      fedora:
+        - libhandy-1-0
+        - libglib2.0-0
+        - libsoup-2.4-1

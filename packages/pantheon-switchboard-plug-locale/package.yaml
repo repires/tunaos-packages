@@ -1,0 +1,36 @@
+schema: 1
+name: pantheon-switchboard-plug-locale
+version: 8.0.1
+release: 1
+summary: Pantheon switchboard plug locale
+description: >
+  The Pantheon switchboard plug locale provides language and region settings.
+license: GPL-3.0-or-later
+source:
+  url: https://github.com/elementary/switchboard-plug-locale/archive/refs/tags/8.0.1.tar.gz
+  sha256: fffce0ed48331f5d61a87842bedbb2a22d16dc55e0bb85d04b8ea4f7fedde22c
+sources:
+  - {url: https://github.com/elementary/switchboard-plug-locale/archive/refs/tags/8.0.1.tar.gz, sha256: fffce0ed48331f5d61a87842bedbb2a22d16dc55e0bb85d04b8ea4f7fedde22c, filename: switchboard-plug-locale-8.0.1.tar.gz, destination: ., strip_components: 1}
+build_system: meson
+files:
+  common:
+    - usr/bin/pantheon-switchboard-plug-locale
+    - usr/share/metainfo/org.elementary.switchboardPlugLocale.itermeta
+    - usr/share/applications/org.elementary.switchboardPlugLocale.desktop
+targets:
+  - fedora
+dependencies:
+  build:
+    common:
+      - meson
+      - ninja
+    targets:
+      fedora:
+        - meson
+        - ninja
+  runtime:
+    targets:
+      fedora:
+        - libhandy-1-0
+        - libglib2.0-0
+        - libsoup-2.4-1

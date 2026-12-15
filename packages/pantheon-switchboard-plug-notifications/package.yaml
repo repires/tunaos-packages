@@ -1,0 +1,36 @@
+schema: 1
+name: pantheon-switchboard-plug-notifications
+version: 8.0.1
+release: 1
+summary: Pantheon switchboard plug notifications
+description: >
+  The Pantheon switchboard plug notifications provides notification settings.
+license: GPL-3.0-or-later
+source:
+  url: https://github.com/elementary/switchboard-plug-notifications/archive/refs/tags/8.0.1.tar.gz
+  sha256: 440a23071a655f8b72bb06d560c2a67da6b06381aff6fadcf8ef5651f7c1cee5
+sources:
+  - {url: https://github.com/elementary/switchboard-plug-notifications/archive/refs/tags/8.0.1.tar.gz, sha256: 440a23071a655f8b72bb06d560c2a67da6b06381aff6fadcf8ef5651f7c1cee5, filename: switchboard-plug-notifications-8.0.1.tar.gz, destination: ., strip_components: 1}
+build_system: meson
+files:
+  common:
+    - usr/bin/pantheon-switchboard-plug-notifications
+    - usr/share/metainfo/org.elementary.switchboardPlugNotifications.itermeta
+    - usr/share/applications/org.elementary.switchboardPlugNotifications.desktop
+targets:
+  - fedora
+dependencies:
+  build:
+    common:
+      - meson
+      - ninja
+    targets:
+      fedora:
+        - meson
+        - ninja
+  runtime:
+    targets:
+      fedora:
+        - libhandy-1-0
+        - libglib2.0-0
+        - libsoup-2.4-1
