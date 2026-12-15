@@ -107,6 +107,12 @@ build_package_native() {
             || cp "$sources_cache"/* "${builddir}/SOURCES/" 2>/dev/null || true
     fi
 
+    # Verify all downloaded sources are recorded with SHA512 checksums
+    if ! verify_recorded_sources "${builddir}" "${abs_pkg_dir}"; then
+        err "spectool downloaded unrecorded source file(s) for ${pkg_name}; failing closed"
+        return 1
+    fi
+
     log "[${pkg_name}] Installing BuildRequires..."
     dnf builddep -y \
         --define "dist ${DIST}" \
